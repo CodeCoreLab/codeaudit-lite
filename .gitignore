@@ -1,0 +1,16 @@
+# 构建产物与本地临时物
+
+# 构建中生成的中间副本（可由 build.py 完全重建）
+#   dist/ 下除 assets/ 外的内容都是 src/ 的副本，但 assets/ 里的 zip
+#   是发布物本体，进版本控制便于回溯「线上跑的是哪个包」。
+# 因此这里不忽略 dist/，只忽略纯临时物。
+
+.shots/
+.ziptest/
+*.profile/
+__pycache__/
+*.pyc
+
+# 本地覆盖
+.env
+.env.local
