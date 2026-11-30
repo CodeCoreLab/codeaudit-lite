@@ -14,3 +14,4 @@ __pycache__/
 # 本地覆盖
 .env
 .env.local
+deploy.local.env

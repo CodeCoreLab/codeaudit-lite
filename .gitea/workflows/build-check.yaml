@@ -1,0 +1,24 @@
+# CodeAudit Lite 构建验收门禁
+# 触发：push 与 PR 均跑。验收失败或工具故障都判红，不合入。
+# 依赖：python3、node 均为 runner 自带；无第三方依赖。
+name: build-check
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 构建验收（不写文件，退出码三态）
+        run: |
+          python3 build.py --check
+          # 0=全过 1=验收失败 2=工具故障；非 0 都判红
+
+      - name: 验收摘要
+        if: always()
+        run: echo "门禁退出码 $?"

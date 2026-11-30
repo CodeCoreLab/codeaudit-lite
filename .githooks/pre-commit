@@ -1,0 +1,14 @@
+#!/bin/sh
+# 本地提交门禁：只跑 --check（不写文件、不联网），变基/合并同样触发。
+# 跳过：git commit --no-verify（仅限明确说「先提交后修」的场景）
+
+EXIT=0
+python build.py --check || EXIT=$?
+
+if [ $EXIT -ne 0 ]; then
+  echo ""
+  echo "⛔ 构建验收未过（exit $EXIT）。"
+  echo "   0=全过 1=验收失败 2=工具故障（结论不可信）"
+  echo "   确认要先提交：git commit --no-verify"
+fi
+exit $EXIT
