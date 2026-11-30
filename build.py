@@ -122,14 +122,26 @@ def write_checksums() -> int:
 
 
 def build_zip(ver: str) -> Path:
+    """打包，条目时间戳固定，保证可复现。
+
+    默认 zip 会写文件 mtime，而每次同步都刷新 mtime -> 同样的内容产生不同的
+    zip 字节 -> git 里天天显示「发布包被改」却查不出改了什么。
+    这里统一钉到 SOURCE_DATE_EPOCH（ZipInfo 强制 1980 年起，故下限 1980-01-01）。
+    """
     ASSETS.mkdir(parents=True, exist_ok=True)
     for old in ASSETS.glob("CodeAudit-Lite-*.zip"):
         old.unlink()
     out = ASSETS / f"CodeAudit-Lite-{ver}.zip"
+    stamp = (1980, 1, 1, 0, 0, 0)   # 固定时间戳，换取字节级可复现
     files = sorted(p for p in PKG.rglob("*") if p.is_file())
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for p in files:
-            z.write(p, PKG_DIR.format(ver=ver) + "/" + p.relative_to(PKG).as_posix())
+            zi = zipfile.ZipInfo(
+                PKG_DIR.format(ver=ver) + "/" + p.relative_to(PKG).as_posix(),
+                date_time=stamp)
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.external_attr = 0o644 << 16      # 权限也固定，避免 umask 影响
+            z.writestr(zi, p.read_bytes())
     return out
 
 
