@@ -69,7 +69,7 @@ python build.py --deploy
 | 脱敏 | `tools/desensitize-check.py`（含 `skill/`，19 文件） |
 | 引擎回归 | `node src/rules-test.js`（37 规则 + 6 边界） |
 | 页面冒烟 | `node tools/page-smoke.js` |
-| 技能回归 | 包内 `regression-check-v420.py`（42 项） |
+| 技能回归 | 包内 `regression-check-v420.py`（58 项） |
 | 技能自检 | 同上 `--selftest-check`（6 项） |
 | 部署逐层核对 | 完整相对路径比对 MD5（`--deploy`） |
 | HTTP 复核 | 请求页面 + 页面引用的 zip 路径，均须 200（`--deploy`） |

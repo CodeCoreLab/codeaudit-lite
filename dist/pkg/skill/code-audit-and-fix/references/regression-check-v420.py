@@ -31,8 +31,12 @@ ERRORS: list[str] = []
 REQUIRED = [
     "SKILL.md",
     "references/debt-and-rules.md",
+    "references/dependency-arch.md",
     "references/workflow.md",
     "references/output-template.md",
+    "references/review-checklist.md",
+    "references/fix-taxonomy.md",
+    "references/ops-audit.md",
     "references/regression-cases.md",
     "references/archive/CHANGELOG.md",
 ]
@@ -67,8 +71,12 @@ def read(p: Path, required: bool = False) -> str:
 def main(skill: Path) -> int:
     skill_md = read(skill / "SKILL.md", required=True)
     debt = read(skill / "references" / "debt-and-rules.md", required=True)
+    deparch = read(skill / "references" / "dependency-arch.md", required=True)
     workflow = read(skill / "references" / "workflow.md", required=True)
     tmpl = read(skill / "references" / "output-template.md", required=True)
+    checklist = read(skill / "references" / "review-checklist.md", required=True)
+    fixtax = read(skill / "references" / "fix-taxonomy.md", required=True)
+    ops = read(skill / "references" / "ops-audit.md", required=True)
     regress = read(skill / "references" / "regression-cases.md", required=True)
     changelog = read(skill / "references" / "archive" / "CHANGELOG.md", required=True)
 
@@ -192,22 +200,24 @@ def main(skill: Path) -> int:
     # ---------- 回归基线数量一致 ----------
     cases = re.findall(r"^## 案例 (\d+) ·", regress, re.M)
     check(
-        "回归案例数 = 11",
-        len(cases) == 11,
+        "回归案例数 = 12",
+        len(cases) == 12,
         f"实际 {len(cases)} 个: {cases}",
     )
     check(
-        "SKILL.md §C 声明 11 组",
-        "**11 组**" in skill_md,
+        "SKILL.md §C 声明 12 组",
+        "**12 组**" in skill_md,
         "§C 仍写旧组数",
     )
     check(
-        "汇总表含案例 10/11 行",
-        "| 10 impact 校准锚点 |" in regress and "| 11 覆盖终态 + 指纹稳定 |" in regress,
+        "汇总表含案例 10/11/12 行",
+        "| 10 impact 校准锚点 |" in regress
+        and "| 11 覆盖终态 + 指纹稳定 |" in regress
+        and "| 12 新维度落位 + 标签闭集不破 |" in regress,
     )
     check(
-        "汇总表口径「十一项全通过」",
-        "十一项全通过" in regress,
+        "汇总表口径「十二项全通过」",
+        "十二项全通过" in regress,
     )
 
     # ---------- 未吸收项表述已收窄 ----------
@@ -221,18 +231,72 @@ def main(skill: Path) -> int:
         "artifact promotion 11 步" in skill_md and "判据" in skill_md,
     )
 
+    # ---------- v4.4.0 扩展审查维度（新维度必须落进权威源） ----------
+    check(
+        "§4.9 架构反模式存在",
+        "4.9 架构反模式" in deparch,
+        "dependency-arch.md 未找到 §4.9",
+    )
+    for kw in ["单体地狱", "分布式单体", "大泥球"]:
+        check(f"§4.9 含反模式「{kw}」", kw in deparch)
+    check(
+        "§4.10 数据库设计检查存在",
+        "4.10 数据库设计" in deparch,
+    )
+    check(
+        "§4.3 含面条式代码与散弹枪手术",
+        "面条式代码" in deparch and "散弹枪手术" in deparch,
+    )
+    check(
+        "§4.3 含神秘代码与断言滥用",
+        "神秘代码" in deparch and "断言滥用" in deparch,
+    )
+    check(
+        "§2.1 含依赖地狱",
+        "依赖地狱" in deparch,
+    )
+    check(
+        "⑨ 前端与接口专项存在",
+        "⑨ 前端与接口专项" in checklist,
+    )
+    check(
+        "③ 含同义反复断言与零测试模块",
+        "同义反复断言" in checklist and "零测试模块" in checklist,
+    )
+    check(
+        "§8 含 CI/CD 构建健康与容器与 IaC",
+        "CI/CD 与构建健康" in ops and "容器与编排" in ops and "IaC 与配置管理" in ops,
+    )
+    check(
+        "§8.2 含「构建缓慢」维度",
+        "构建缓慢" in ops,
+    )
+    check(
+        "fix-taxonomy 扩展维度归口且声明不新造标签",
+        "扩展维度归口" in fixtax and "不新造标签" in fixtax,
+    )
+    check(
+        "输出模板架构评审含反模式行",
+        "架构反模式" in tmpl,
+    )
+    check(
+        "§7 判定细则含扩展维度默认级",
+        "扩展维度默认级" in debt,
+    )
+
     # ---------- CHANGELOG ----------
     check("CHANGELOG 含 v4.2.0 段", "**v4.2.0**（2026-11-24）" in changelog)
     check(
         "CHANGELOG 声明媒体 25% 说法不采信",
         "25%" in changelog and "不采信" in changelog,
     )
+    check("CHANGELOG 含 v4.4.0 段", "**v4.4.0**（2026-12-08）" in changelog)
 
 
     # ---------- 基线头部描述同步 ----------
     check(
-        "回归基线头部描述为十一组",
-        "十一组案例覆盖" in regress,
+        "回归基线头部描述为十二组",
+        "十二组案例覆盖" in regress,
         "头部仍写旧组数",
     )
 

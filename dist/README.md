@@ -4,7 +4,7 @@
 
 **零依赖 · 零后端 · 零上传**。所有分析在浏览器内存中完成，无网络请求、无遥测，关闭页面即销毁数据。
 
-- 版本：**1.2.0**
+- 版本：**1.3.0**
 - 规则数：**37**（P0 19 / P1 6 / P2 8 / P3 4）
 - 许可：MIT
 
@@ -166,16 +166,16 @@ node rules-test.js
 | `references/dependency-arch.md` | 依赖审查、架构评审、ADR |
 | `references/output-template.md` | 报告模板 |
 | `references/ops-audit.md` | 运维脚本审计模式 |
-| `references/regression-cases.md` | 11 组 agent 行为验收案例 |
-| `references/regression-check-v420.py` | 机检脚本（42 项 + 6 项自检） |
-| `references/B-硬门禁-以下四条不许省-省了必犯错.md` | 硬门禁 |
+| `references/regression-cases.md` | 12 组 agent 行为验收案例 |
+| `references/regression-check-v420.py` | 机检脚本（58 项 + 6 项自检） |
+| `references/hard-gates.md` | 硬门禁 |
 | `references/archive/CHANGELOG.md` | 技能版本沿革 |
 
 ### 6.3 技能自检
 
 ```bash
 cd skill/code-audit-and-fix
-python references/regression-check-v420.py .                    # 42 项，期望 exit 0
+python references/regression-check-v420.py .                    # 58 项，期望 exit 0
 python references/regression-check-v420.py --selftest-check .   # 6 项自检，期望 exit 0
 ```
 
