@@ -1,86 +1,180 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CodeAudit Lite · 更新日志</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563EB'/%3E%3Cpath d='M10 12l-4 4 4 4M22 12l4 4-4 4M18 9l-4 14' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>更新日志 · CodeAudit Lite · 更新日志</title>
+<meta name="description" content="CodeAudit Lite · 更新日志的版本迭代记录（更新日志 / Changelog）。">
 <style>
-:root{
-  --primary:#2563EB;--primary-600:#1D4ED8;--primary-50:#EFF6FF;--primary-100:#DBEAFE;
-  --canvas:#FAF7F2;--surface:#FFFFFF;--surface-2:#F5F2EC;
-  --hairline:rgba(30,41,59,.09);--hairline-strong:rgba(30,41,59,.16);
-  --ink:#1E293B;--ink-soft:#475569;--ink-muted:#63738A;--ink-subtle:#67727F;
-  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;--s12:48px;
-  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:22px;--r-full:9999px;
-  --e1:0 1px 2px rgba(15,23,42,.05),0 4px 16px rgba(15,23,42,.06);
-  --maxw:860px;--nav-h:64px;
-  --ease-out:cubic-bezier(.22,1,.36,1);
+:root {
+  --bg: #FAF7F2;
+  --surface: #FFFFFF;
+  --ink: #1E293B;
+  --ink_muted: #63738A;
+  --accent: #2563EB;
+  --accent_soft: #EFF6FF;
+  --hairline: rgba(30,41,59,.09);
+  --mono: "Cascadia Mono","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;
+  --ok:#0F9D58;--ok-soft:#E6F6EA;
+  --danger:#D94848;--danger-soft:#FDECEC;
+  --warn:#D97706;--warn-soft:#FDF3E2;
+  --radius:14px;
 }
-*,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--canvas);color:var(--ink);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,sans-serif;
-  font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
-h1,h2,h3{margin:0;line-height:1.3;letter-spacing:-.02em}
-p{margin:0}
-code{font-family:"Cascadia Mono",Consolas,monospace;font-size:13px;background:var(--surface-2);
-  padding:1.5px 6px;border-radius:4px;border:1px solid var(--hairline)}
-.wrap{width:min(100% - 32px,var(--maxw));margin-inline:auto}
-.nav{position:sticky;top:0;z-index:100;height:var(--nav-h);display:flex;align-items:center;
-  background:rgba(250,247,242,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border-bottom:1px solid var(--hairline)}
-.nav .wrap{display:flex;align-items:center;justify-content:space-between}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
-.logo-mark{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#2563EB,#06B6D4);
-  display:grid;place-items:center;color:#fff}
-.back{font-size:13.5px;font-weight:650;color:var(--ink-soft);padding:7px 14px;border-radius:var(--r-full);
-  border:1px solid var(--hairline-strong);transition:all .18s}
-.back:hover{color:var(--primary-600);border-color:var(--primary);background:var(--primary-50)}
-main{padding:var(--s8) 0 var(--s12)}
-h1{font-size:clamp(26px,4vw,34px);font-weight:900;margin-bottom:var(--s2)}
-.sub{color:var(--ink-muted);font-size:14px;margin-bottom:var(--s8)}
-.entry{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-lg);
-  padding:var(--s6);margin-bottom:var(--s5);box-shadow:var(--e1)}
-.entry-head{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;margin-bottom:var(--s4)}
-.ver{font-size:15px;font-weight:800;font-family:"Cascadia Mono",Consolas,monospace}
-.date{font-size:12.5px;color:var(--ink-muted)}
-.cur{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--primary-600);
-  background:var(--primary-50);border:1px solid rgba(37,99,235,.25);padding:2px 10px;border-radius:var(--r-full)}
-.entry ul{margin:0;padding:0;list-style:none}
-.entry li{position:relative;padding:5px 0 5px 22px;font-size:14px;color:var(--ink-soft)}
-.entry li::before{content:"";position:absolute;left:4px;top:.85em;width:6px;height:6px;
-  border-radius:2px;background:var(--primary);opacity:.75}
-.entry li b{color:var(--ink)}
-footer{border-top:1px solid var(--hairline);padding:var(--s6) 0;color:var(--ink-muted);font-size:12.5px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;
+  font-size:15px;line-height:1.62;-webkit-font-smoothing:antialiased}
+.wrap{width:min(100% - 40px,900px);margin:0 auto;padding:34px 0 72px}
+.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  padding-bottom:18px;margin-bottom:30px;border-bottom:1px solid var(--hairline)}
+.back{color:var(--ink-muted);text-decoration:none;font-size:13.5px;font-weight:600;
+  display:inline-flex;align-items:center;gap:6px;transition:color .18s}
+.back:hover{color:var(--accent)}
+.back svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round}
+.eyebrow{font-family:"Cascadia Mono","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;font-size:11.5px;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--ink-muted);margin:0 0 10px}
+h1{font-size:clamp(26px,4.4vw,38px);letter-spacing:-.02em;margin:0 0 12px;line-height:1.2}
+.lede{margin:0 0 26px;color:var(--ink-muted);font-size:15px;max-width:62ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:38px}
+.stat{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius);padding:14px 16px}
+.stat b{display:block;font-family:"Cascadia Mono","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;font-size:19px;letter-spacing:-.01em;
+  color:var(--accent);margin-bottom:2px}
+.stat span{font-size:12.5px;color:var(--ink-muted)}
+.timeline{list-style:none;margin:0;padding:0;position:relative}
+.timeline::before{content:"";position:absolute;left:80px;top:10px;bottom:10px;width:2px;
+  background:linear-gradient(to bottom,var(--accent),var(--accent) 70%,transparent);opacity:.28}
+.entry{position:relative;padding:0 0 34px 104px;list-style:none}
+.entry:last-child{padding-bottom:4px}
+.tl-ver{position:absolute;left:0;top:0;font-family:"Cascadia Mono","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;font-size:12.5px;
+  font-weight:800;background:var(--surface);border:1.5px solid var(--accent);color:var(--accent);
+  padding:4px 10px;border-radius:999px;z-index:1;white-space:nowrap}
+.entry.older .tl-ver{border-color:var(--hairline);color:var(--ink-muted)}
+.entry.unreleased .tl-ver{border-style:dashed}
+.tl-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:3px}
+.tl-date{font-size:12.5px;color:var(--ink-muted);font-variant-numeric:tabular-nums;
+  font-family:"Cascadia Mono","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace}
+.tl-now{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:#fff;background:var(--accent);
+  padding:2px 9px;border-radius:999px}
+.kind-block{margin-top:14px}
+.kind-block h3{margin:0 0 8px}
+.kind-badge{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.08em;
+  color:var(--fg);background:var(--kb,var(--accent-soft));border:1px solid var(--fg);
+  padding:2px 9px;border-radius:999px;opacity:.95}
+.items{margin:0;padding:0;list-style:none}
+.items li{position:relative;padding:0 0 7px 18px;font-size:14px;color:var(--ink);opacity:.88;line-height:1.7}
+.items li::before{content:"";position:absolute;left:3px;top:.68em;width:5px;height:5px;
+  border-radius:50%;background:var(--accent);opacity:.5}
+.empty{margin:8px 0 0;font-size:13px;color:var(--ink-muted)}
+.foot{margin-top:34px;padding-top:16px;border-top:1px dashed var(--hairline);
+  font-size:12.5px;color:var(--ink-muted);display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+code{font-family:"Cascadia Mono","JetBrains Mono",Consolas,"SF Mono",Menlo,monospace;font-size:.88em;background:var(--accent-soft);
+  padding:1px 5px;border-radius:5px;white-space:nowrap}
+.items li code{font-size:.86em}
+@media (max-width:560px){
+  .timeline::before{display:none}
+  .entry{padding-left:0;padding-bottom:28px}
+  .tl-ver{position:static;display:inline-block;margin-bottom:8px}
+  .wrap{width:min(100% - 28px,900px);padding-top:24px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<header class="nav"><div class="wrap">
-  <span class="logo"><span class="logo-mark">
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  </span>CodeAudit Lite</span>
-  <a class="back" href="index.html">← 返回工具页</a>
-</div></header>
+<div class="wrap">
 
-<main class="wrap">
-  <h1>更新日志</h1>
-  <p class="sub">CodeAudit Lite 的版本沿革。语义化版本：破坏性变更升主版本，规则/功能新增升次版本，修复升修订号。</p>
-
-  <div class="entry">
-    <div class="entry-head">
-      <span class="ver">v1.0.0</span><span class="date">2026-11-02</span><span class="cur">当前版本</span>
-    </div>
-    <ul>
-      <li><b>首发</b>：37 条静态规则 × P0-P3 四级分级，覆盖 JS/TS · Python · Go · Java · SQL · 通用文本。</li>
-      <li><b>核心能力</b>：凭据泄露检测（AK/SK · 数据库连接串 · PAT · JWT · 私钥块）、注入类（SQL 拼接 / 命令拼接 / XSS / 动态执行）、反序列化（pickle / yaml.load）、并发与可靠性（无超时 HTTP 客户端 / 吞异常 / 长 sleep 轮询）。</li>
-      <li><b>占位符去伪</b>：secret 类规则自动识别 <code>&lt;TOKEN&gt;</code> / <code>${ENV_VAR}</code> / 全大写蛇形占位，杜绝"假凭据"误报。</li>
-      <li><b>健康评分</b>：加权扣分制（P0 -2.5 / P1 -1.5 / P2 -0.5 / P3 -0.1），2000 行基线归一化，1-10 分量化交付质量。</li>
-      <li><b>交互</b>：拖拽文件/文件夹载入（最多 300 个、单文件 ≤2MB、二进制与依赖目录自动跳过）、严重度卡片过滤、关键词实时过滤、Markdown 报告一键导出。</li>
-      <li><b>隐私</b>：纯浏览器 File API 本地分析，无网络请求、无后端、无遥测。</li>
-    </ul>
+  <div class="topbar">
+    <a class="back" href="../">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      返回CodeAudit Lite · 更新日志首页
+    </a>
+    <span class="eyebrow">Changelog</span>
   </div>
-</main>
 
-<footer><div class="wrap">CodeAudit Lite v1.0.0 · 本地静态组件</div></footer>
+  <p class="eyebrow">版本迭代记录</p>
+  <h1>CodeAudit Lite · 更新日志 · 更新日志</h1>
+  <p class="lede">本页由仓库的 <code>CHANGELOG.md</code> 自动生成，是该工具版本记录的唯一来源。
+     格式遵循 <a href="https://keepachangelog.com/zh-CN/1.1.0/" target="_blank" rel="noopener">Keep a Changelog</a>
+     与 <a href="https://semver.org/lang/zh-CN/" target="_blank" rel="noopener">语义化版本</a>。</p>
+
+  <div class="stats">
+      <div class="stat"><b>v1.3.0</b><span>当前版本</span></div>
+      <div class="stat"><b>4</b><span>已发布版本</span></div>
+      <div class="stat"><b>2026-12-08</b><span>最近更新</span></div>
+  </div>
+
+  <ol class="timeline">
+
+      <li class="entry">
+        <span class="tl-ver">1.3.0</span>
+        <div class="tl-head"><span class="tl-date">2026-12-08</span><span class="tl-now">当前版本</span></div>
+      <section class="kind-block">
+        <h3><span class="kind-badge" style="--fg:#0F9D58;--kb:#E6F6EA">新增</span></h3>
+        <ul class="items">
+        <li><strong>技能升级 v4.4.0——审查维度扩展</strong>：代码层面（面条式代码、散弹枪手术、神秘代码、断言滥用、零测试模块）、架构与设计层面（单体地狱、分布式单体、大泥球、数据库设计缺陷、可观测性缺口）、依赖与构建层面（依赖地狱、构建缓慢）、文档与知识层面（文档过期、知识孤岛）。另按全栈开发 / 架构设计 / 代码审查 / DevOps 运维四类增补健壮性检查。</li>
+        <li><strong>架构反模式识别</strong>（技能 §4.9）：8 项反模式清单（单体地狱 / 分布式单体 / 大泥球 / 上帝对象 / 过早微服务 / 高可用缺口 / 扩展性缺口 / 安全架构缺口）+ 耦合度量化（Ca / Ce / I）。</li>
+        <li><strong>数据库设计检查</strong>（技能 §4.10）：约束完整性、索引健康、查询形态、范式冗余、事务边界、迁移安全、敏感数据 7 项。</li>
+        <li><strong>机检 42 → 58 项</strong>：新增 16 项断言覆盖扩展维度落位与标签闭集守恒（24 个修复标签闭集不破，新维度只归口不新造标签）。</li>
+        </ul>
+      </section>
+      <section class="kind-block">
+        <h3><span class="kind-badge" style="--fg:#2563EB;--kb:#EFF6FF">变更</span></h3>
+        <ul class="items">
+        <li><strong>技能文件名 ASCII 化</strong>：<code>B-硬门禁-以下四条不许省-省了必犯错.md</code> → <code>hard-gates.md</code>。旧名含中文，部分解压工具（Windows 资源管理器 / 部分 unzip）显示乱码条目，影响检索与引用。文件内容不变。</li>
+        <li><strong>企业就绪度 9 条 bullet 精简为 5 行「检查动作 + 归口」表</strong>；前端与接口专项 overlay 新增（页面性能 / 组件复用 / 状态管理 / 交互逻辑 / RESTful / 文档版本 / 前端安全）。</li>
+        <li><strong>v1.2.0 页面改版对齐</strong>（2026-12-01）：线上 11-30 已是 v1.2.0 新文案 （首页/页脚 v1.2.0 · 纯静态组件 · MIT License · 更新于 2026-11-30）， 本仓 changelogs 停在 1.0.1。现把线上版本号收编为唯一真相源： 补 1.2.0 段，后续版本以本文件为准。页面正文（pages/code-audit.html） 同步以线上版回写，防全量发布降级。</li>
+        </ul>
+      </section>
+      <section class="kind-block">
+        <h3><span class="kind-badge" style="--fg:#D94848;--kb:#FDECEC">安全</span></h3>
+        <ul class="items">
+        <li><strong>下载包校验和</strong>：<code>CodeAudit-Lite-1.3.0.zip</code> SHA-256 <code>841daf09cfa996c536c8ff5d4067b24885324f884038c4ba80d468330db51b60</code>（146729 字节）。页面下载段已同步展示；包内另附全量 <code>SHA256SUMS.txt</code>。</li>
+        </ul>
+      </section>
+      </li>
+      <li class="entry older">
+        <span class="tl-ver">1.2.0</span>
+        <div class="tl-head"><span class="tl-date">2026-11-30</span></div>
+      <section class="kind-block">
+        <h3><span class="kind-badge" style="--fg:#2563EB;--kb:#EFF6FF">变更</span></h3>
+        <ul class="items">
+        <li>页面改版：title/description 更新（37 条规则 · 零上传）、favicon 换渐变青、 页脚版本标注 v1.2.0、verlink 改页内锚 #changelog、新增 has-js 渐进增强、 下载区块与时间线重排（对齐线上 11-30 发布版）</li>
+        </ul>
+      </section>
+      </li>
+      <li class="entry older">
+        <span class="tl-ver">1.0.1</span>
+        <div class="tl-head"><span class="tl-date">2026-11-06</span></div>
+      <section class="kind-block">
+        <h3><span class="kind-badge" style="--fg:#D94848;--kb:#FDECEC">安全</span></h3>
+        <ul class="items">
+        <li><strong>占位符白名单收紧</strong>：避免占位符被当作可信内容插入审计结论</li>
+        </ul>
+      </section>
+      </li>
+      <li class="entry older">
+        <span class="tl-ver">1.0.0</span>
+        <div class="tl-head"><span class="tl-date">2026-11-02</span></div>
+      <section class="kind-block">
+        <h3><span class="kind-badge" style="--fg:#0F9D58;--kb:#E6F6EA">新增</span></h3>
+        <ul class="items">
+        <li><strong>首发</strong>：37 条静态规则 × P0-P3 四级分级，覆盖 JS/TS · Python · Go · Java · SQL · 通用文本</li>
+        <li><strong>核心能力</strong>：凭据泄露检测（AK/SK · 数据库连接串 · PAT · JWT · 私钥块）、注入类（SQL 拼接 / 命令拼接 / XSS / 动态执行）、反序列化（pickle / yaml.load）、并发与可靠性（无超时 HTTP 客户端 / 吞异常 / 长 sleep 轮询）</li>
+        <li><strong>占位符去伪</strong>：secret 类规则自动识别 <code>&lt;TOKEN&gt;</code> / <code>${ENV_VAR}</code> / 全大写蛇形占位，杜绝「假凭据」误报</li>
+        <li><strong>健康评分</strong>：加权扣分制（P0 -2.5 / P1 -1.5 / P2 -0.5 / P3 -0.1），2000 行基线归一化，1-10 分量化交付质量</li>
+        <li><strong>交互</strong>：拖拽文件/文件夹载入（最多 300 个、单文件 ≤2MB、二进制与依赖目录自动跳过）、严重度卡片过滤、关键词实时过滤、Markdown 报告一键导出</li>
+        <li><strong>隐私</strong>：纯浏览器 File API 本地分析，无网络请求、无后端、无遥测</li>
+        </ul>
+      </section>
+      </li>
+  </ol>
+
+  <div class="foot">
+    <span>页面为构建产物 · 请勿手工编辑</span>
+    <span>格式参考 Keep a Changelog · 版本号遵循语义化版本</span>
+  </div>
+
+</div>
 </body>
 </html>

@@ -3,390 +3,1156 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CodeAudit Lite · 浏览器本地代码审计</title>
-<meta name="description" content="CodeAudit Lite：纯前端代码审计工具。37 条规则、P0-P3 四级分级、占位符去伪、健康评分、Markdown 报告导出。代码不出浏览器，零后端零上传。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563EB'/%3E%3Cpath d='M10 12l-4 4 4 4M22 12l4 4-4 4M18 9l-4 14' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>CodeAudit Lite — 浏览器本地代码审计 · 37 条规则 · 零上传</title>
+<meta name="description" content="CodeAudit Lite v1.3.0：纯前端代码审计工具。37 条规则、P0-P3 四级分级、占位符去伪、健康评分、Markdown 报告导出。代码不出浏览器，零后端零依赖，下载即用。">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23047857'/%3E%3Cstop offset='.55' stop-color='%230d9488'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M10 12l-4 4 4 4M22 12l4 4-4 4M18 9l-4 14' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('has-js');</script>
 <style>
+/* ============ 设计令牌 ============ */
 :root{
-  --primary:#2563EB;--primary-600:#1D4ED8;--primary-50:#EFF6FF;--primary-100:#DBEAFE;
-  --cyan:#06B6D4;--cyan-ink:#048197;--cyan-50:#ECFEFF;
-  --teal:#0F766E;--teal-50:#F0FDFA;
-  --canvas:#FAF7F2;--surface:#FFFFFF;--surface-2:#F5F2EC;
-  --hairline:rgba(30,41,59,.09);--hairline-strong:rgba(30,41,59,.16);
-  --ink:#1E293B;--ink-soft:#475569;--ink-muted:#63738A;--ink-subtle:#67727F;
-  --ok:#10B981;
-  --p0:#DC2626;--p0-50:#FEF2F2;--p1:#D97706;--p1-50:#FFFBEB;
-  --p2:#2563EB;--p2-50:#EFF6FF;--p3:#64748B;--p3-50:#F8FAFC;
-  --footer-bg:#0B1120;--footer-ink:#6D7E96;
-  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;--s12:48px;--s16:64px;
-  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-xl:22px;--r-full:9999px;
-  --e1:0 1px 2px rgba(15,23,42,.05),0 4px 16px rgba(15,23,42,.06);
-  --e2:0 4px 8px rgba(15,23,42,.07),0 12px 32px rgba(15,23,42,.10);
-  --e3:0 8px 16px rgba(15,23,42,.08),0 24px 48px rgba(15,23,42,.14);
-  --maxw:1160px;--nav-h:64px;
-  --ease-out:cubic-bezier(.22,1,.36,1);
+  --dur-fast:150ms; --dur:260ms; --dur-slow:620ms;
+  --ease-out:cubic-bezier(.25,1,.5,1);
+  --ease-expo:cubic-bezier(.16,1,.3,1);
+
+  /* 色板：冷砂纸底 + 墨绿→青「终端」强调（审计=可信，刻意避开营销紫与通用 SaaS 蓝） */
+  --bg:#f5f7f5;
+  --surface:#ffffff;
+  --surface-2:#eef2ef;
+  --ink:#121a16;
+  --muted:#57635c;
+  --line:#e2e8e4;
+  --line-strong:#cdd7d1;
+  --a1:#047857;
+  --a2:#0d9488;
+  --a3:#0891b2;
+  --grad:linear-gradient(115deg,#047857 0%,#0d9488 52%,#0891b2 100%);
+  --grad-ink:linear-gradient(115deg,#065f46 0%,#0f766e 55%,#0e7490 100%);
+
+  --p0:#dc2626; --p0-soft:#fef2f2;
+  --p1:#d97706; --p1-soft:#fffbeb;
+  --p2:#0d9488; --p2-soft:#f0fdfa;
+  --p3:#64748b; --p3-soft:#f8fafc;
+  --ok:#047857; --ok-soft:#ecfdf5;
+
+  --sh-1:0 1px 2px rgba(18,26,22,.05),0 10px 26px -16px rgba(18,26,22,.2);
+  --sh-2:0 2px 6px rgba(18,26,22,.05),0 26px 52px -22px rgba(18,26,22,.28);
+  --sh-accent:0 16px 36px -14px rgba(4,120,87,.5);
+  --neu-out:6px 6px 14px rgba(196,204,199,.4),-6px -6px 14px rgba(255,255,255,.92);
+  --neu-in:inset 4px 4px 10px rgba(196,204,199,.45),inset -4px -4px 10px rgba(255,255,255,.9);
+
+  --radius:20px;
+  --font:"Inter","SF Pro Display",-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+  --mono:"Cascadia Code","JetBrains Mono","SFMono-Regular",Consolas,monospace;
+  --container:1180px;
 }
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--canvas);color:var(--ink);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Roboto,sans-serif;
-  font-size:15px;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-h1,h2,h3{margin:0;line-height:1.25;letter-spacing:-.02em}
-p{margin:0}
+
+/* ============ 基础 ============ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  font-family:var(--font); background:var(--bg); color:var(--ink);
+  line-height:1.7; overflow-x:hidden; -webkit-font-smoothing:antialiased; font-size:16px;
+}
+body::before{
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(900px 600px at 4% -6%, rgba(4,120,87,.07), transparent 62%),
+    radial-gradient(820px 560px at 98% 6%, rgba(8,145,178,.06), transparent 60%),
+    radial-gradient(1000px 700px at 50% 108%, rgba(13,148,136,.05), transparent 62%);
+}
+::selection{background:rgba(4,120,87,.18)}
 a{color:inherit;text-decoration:none}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-code{font-family:"Cascadia Mono",Consolas,"Courier New",monospace}
-.wrap{width:min(100% - var(--s8),var(--maxw));margin-inline:auto}
-::selection{background:rgba(37,99,235,.16)}
-:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
-@keyframes rise-in{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
-.reveal{opacity:0;transform:translateY(26px);
-  transition:opacity .65s var(--ease-out),transform .65s var(--ease-out)}
-.reveal.in{opacity:1;transform:none}
+img,svg{display:block}
+.page{position:relative;z-index:1}
+.container{width:min(var(--container),92vw);margin:0 auto}
+.mono{font-family:var(--mono)}
+code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);padding:1px 5px;border-radius:5px}
+:focus-visible{outline:2px solid var(--a1);outline-offset:3px;border-radius:6px}
+
+/* 滚动进度条 */
+#progress{position:fixed;top:0;left:0;height:3px;width:100%;
+  transform-origin:0 50%;transform:scaleX(0);background:var(--grad);z-index:100}
+
+/* ============ 通用组件 ============ */
+.eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted);padding:8px 18px;border-radius:999px;
+  background:var(--surface);box-shadow:var(--neu-out);
+}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--grad)}
+.grad-text{background:var(--grad-ink);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.section{padding:72px 0;scroll-margin-top:88px;position:relative}
+/* 相邻 section 的上下 padding 会叠加，收掉尾部多出来的半段 */
+#scan{padding-bottom:56px}
+#features{padding-top:64px}
+.section-head{max-width:740px;margin-bottom:48px}
+.section-head.center{margin-inline:auto;text-align:center}
+.section-head h2{font-size:clamp(28px,3.2vw,42px);line-height:1.25;letter-spacing:-.01em;margin:20px 0 14px;font-weight:800}
+.section-head p{color:var(--muted);font-size:16.5px;max-width:640px}
+.section-head.center p{margin-inline:auto}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  font-family:var(--font);font-size:16px;font-weight:650;
+  padding:15px 30px;border-radius:14px;border:none;cursor:pointer;
+  transition:transform var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out),background-position var(--dur) var(--ease-out);
+}
+.btn svg{width:17px;height:17px}
+.btn-primary{
+  color:#fff;background:var(--grad);background-size:160% 160%;
+  box-shadow:0 10px 26px -10px rgba(4,120,87,.55),inset 0 1px 0 rgba(255,255,255,.32);
+}
+.btn-primary:hover{transform:translateY(-3px);background-position:92% 50%;
+  box-shadow:0 18px 36px -12px rgba(4,120,87,.6),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn-primary:active{transform:translateY(-1px)}
+.btn-ghost{color:var(--ink);background:var(--surface);box-shadow:var(--neu-out);border:1px solid var(--line)}
+.btn-ghost:hover{transform:translateY(-3px);color:var(--a1);box-shadow:var(--sh-1)}
+.btn-sm{padding:11px 22px;font-size:14.5px;border-radius:12px}
+
+.card{
+  background:linear-gradient(165deg,rgba(255,255,255,.96),rgba(250,252,251,.9));
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--sh-1);
+  position:relative;overflow:hidden;
+  transition:transform var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out);
+}
+.has-js .reveal{opacity:0;transform:translateY(24px)}
+.has-js .reveal.shown{opacity:1;transform:none;
+  transition:opacity var(--dur-slow) var(--ease-out),transform var(--dur-slow) var(--ease-out);
+  transition-delay:calc(var(--i,0) * 65ms)}
+@media (prefers-reduced-motion:reduce){
+  .has-js .reveal{opacity:1;transform:none}
+  #progress{display:none}
+}
 
 /* ============ 导航 ============ */
-.nav{position:fixed;top:0;left:0;right:0;z-index:100;height:var(--nav-h);display:flex;align-items:center;
-  background:rgba(250,247,242,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border-bottom:1px solid var(--hairline)}
-.nav-in{width:min(100% - var(--s8),var(--maxw));margin-inline:auto;display:flex;align-items:center;gap:var(--s5)}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em;font-size:17px;flex:none}
-.logo-mark{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#2563EB,#06B6D4);
-  display:grid;place-items:center;box-shadow:0 4px 10px -4px rgba(37,99,235,.55);
-  color:#fff;transition:transform .3s cubic-bezier(.34,1.4,.44,1)}
-.logo:hover .logo-mark{transform:rotate(-8deg) scale(1.06)}
-.logo .sub{font-size:11px;font-weight:600;color:var(--ink-muted);letter-spacing:.14em;
-  padding-left:10px;margin-left:2px;border-left:1px solid var(--hairline-strong);line-height:1.2}
-.nav-links{margin-left:auto;display:flex;align-items:center;gap:var(--s1)}
-.nav-links a{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--r-sm);
-  font-size:14px;font-weight:600;color:var(--ink-soft);transition:color .18s,background .18s}
-.nav-links a:hover{color:var(--ink);background:rgba(30,41,59,.055)}
-.nav-links a.pri{color:var(--primary-600);background:var(--primary-50)}
+.nav{position:fixed;top:16px;left:0;right:0;z-index:90;display:flex;justify-content:center;pointer-events:none}
+.nav-inner{
+  pointer-events:auto;width:min(var(--container),94vw);
+  display:flex;align-items:center;gap:22px;padding:10px 12px 10px 20px;border-radius:999px;
+  background:rgba(245,247,245,.76);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);
+  border:1px solid rgba(255,255,255,.85);box-shadow:0 10px 34px -18px rgba(18,26,22,.35);
+  transition:box-shadow var(--dur) var(--ease-out),background var(--dur) var(--ease-out);
+}
+.nav.scrolled .nav-inner{background:rgba(245,247,245,.94);box-shadow:0 16px 40px -20px rgba(18,26,22,.45)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.01em;flex:none}
+.logo .mark{
+  width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;color:#fff;
+  box-shadow:0 6px 14px -6px rgba(4,120,87,.7),inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform 340ms var(--ease-expo);
+}
+.logo:hover .mark{transform:rotate(-8deg) scale(1.06)}
+.logo .mark svg{width:18px;height:18px}
+.nav-links{display:flex;gap:2px;margin-left:auto}
+.nav-links a{
+  font-size:14.5px;font-weight:550;color:var(--muted);padding:8px 14px;border-radius:999px;
+  transition:color var(--dur) var(--ease-out),background var(--dur) var(--ease-out);
+}
+.nav-links a:hover,.nav-links a.active{color:var(--ink);background:rgba(4,120,87,.09)}
+.nav-cta{
+  font-size:14.5px;font-weight:700;color:#fff;padding:10px 20px;border-radius:999px;background:var(--grad);
+  box-shadow:0 8px 18px -8px rgba(4,120,87,.65);display:inline-flex;align-items:center;gap:7px;
+  transition:transform var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out);flex:none;
+}
+.nav-cta:hover{transform:translateY(-2px);box-shadow:0 12px 24px -8px rgba(4,120,87,.7)}
+.nav-cta svg{width:15px;height:15px}
 
 /* ============ Hero ============ */
-.hero{position:relative;text-align:center;padding:calc(var(--nav-h) + 64px) 0 var(--s10);overflow:hidden}
-.hero-bg{position:absolute;inset:-15% -10%;pointer-events:none;z-index:0}
-.hero-bg .orb{position:absolute;border-radius:50%;filter:blur(64px)}
-.hero-bg .orb-a{width:520px;height:520px;left:-6%;top:-20%;
-  background:radial-gradient(circle,rgba(37,99,235,.14),transparent 65%);animation:drift 18s ease-in-out infinite}
-.hero-bg .orb-b{width:440px;height:440px;right:-4%;top:4%;
-  background:radial-gradient(circle,rgba(6,182,212,.12),transparent 65%);animation:drift 22s ease-in-out infinite reverse}
-@keyframes drift{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(3%,-4%,0) scale(1.06)}}
-.hero .wrap{position:relative;z-index:1}
-.badge{display:inline-flex;align-items:center;gap:9px;padding:7px 16px;border-radius:var(--r-full);
-  font-size:12.5px;font-weight:650;background:rgba(37,99,235,.10);border:1px solid rgba(59,130,246,.30);
-  color:var(--primary-600);animation:rise-in .7s var(--ease-out) .05s both}
-.badge .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);
-  box-shadow:0 0 0 4px rgba(16,185,129,.20);animation:dot-pulse 2.6s ease-out .9s infinite}
-@keyframes dot-pulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.45)}55%{box-shadow:0 0 0 7px rgba(16,185,129,0)}}
-.hero h1{font-size:clamp(34px,5.4vw,56px);font-weight:900;letter-spacing:.03em;margin:var(--s5) auto var(--s3);
-  background:linear-gradient(104deg,#1E3A8A 4%,#2563EB 40%,#06B6D4 78%,#0F766E 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.hero .lede{color:var(--ink-soft);max-width:58ch;margin:0 auto;font-size:16px;line-height:1.75;
-  animation:rise-in .7s var(--ease-out) .4s both}
-.hero .lede b{color:var(--ink);font-weight:650}
-.stats{display:flex;justify-content:center;gap:var(--s10);margin-top:var(--s6);flex-wrap:wrap;
-  animation:rise-in .7s var(--ease-out) .55s both}
-.stat{text-align:center;min-width:80px}
-.stat .num{font-size:clamp(24px,2.8vw,32px);font-weight:800;letter-spacing:-.03em;
-  font-variant-numeric:tabular-nums;color:var(--ink)}
-.stat .num em{font-style:normal;font-size:.55em;color:var(--primary);margin-left:2px;font-weight:700}
-.stat .lab{font-size:12.5px;color:var(--ink-muted);letter-spacing:.1em;margin-top:2px}
-.stat + .stat{position:relative}
-.stat + .stat::before{content:"";position:absolute;top:18%;bottom:18%;width:1px;
-  left:calc(var(--s10) / -2);background:var(--hairline-strong)}
+.hero{padding:158px 0 72px;position:relative}
+.hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:52px;align-items:center}
+.hero h1{font-size:clamp(36px,4.4vw,56px);line-height:1.14;letter-spacing:-.02em;font-weight:850;margin:22px 0 18px}
+.hero .lead{font-size:17.5px;color:var(--muted);max-width:540px}
+.hero .lead b{color:var(--ink);font-weight:650}
+.hero-cta{display:flex;gap:14px;margin-top:32px;flex-wrap:wrap}
+.hero-meta{display:flex;gap:20px;margin-top:28px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);font-weight:550}
+.hero-meta span{display:inline-flex;align-items:center;gap:7px}
+.hero-meta i{width:6px;height:6px;border-radius:50%;background:var(--grad);font-style:normal;flex:none}
 
-/* ============ 主布局 ============ */
-main{padding:var(--s6) 0 var(--s12)}
-.panel{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--r-xl);
-  box-shadow:var(--e1);padding:var(--s8);margin-bottom:var(--s8);position:relative;overflow:hidden}
-.panel::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
-  background:linear-gradient(90deg,var(--primary),var(--cyan) 60%,transparent)}
-.panel h2{font-size:20px;margin-bottom:var(--s2)}
-.panel .p-desc{color:var(--ink-muted);font-size:14px;margin-bottom:var(--s5)}
+/* Hero 右侧：审计结果演示窗 */
+.demo{
+  border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--line);
+  box-shadow:0 34px 74px -32px rgba(18,26,22,.4),0 2px 0 rgba(255,255,255,.8) inset;
+  transition:transform 520ms var(--ease-out),box-shadow 520ms var(--ease-out);
+}
+.demo-bar{display:flex;align-items:center;gap:8px;padding:13px 18px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.demo-bar i{width:11px;height:11px;border-radius:50%}
+.demo-bar i:nth-child(1){background:#ff6b6b}
+.demo-bar i:nth-child(2){background:#f5b34c}
+.demo-bar i:nth-child(3){background:#3ecf8e}
+.demo-bar .demo-file{margin-left:8px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.demo-body{padding:20px}
+.demo-score{display:flex;align-items:center;gap:18px;padding-bottom:16px;border-bottom:1px dashed var(--line)}
+.ring{position:relative;width:82px;height:82px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.demo-verdict .t{font-size:14px;font-weight:700;margin-bottom:3px}
+.demo-verdict .s{font-size:12.5px;color:var(--muted);line-height:1.55}
+.demo-rows{margin-top:14px;display:grid;gap:8px}
+.drow{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:10px;background:var(--surface-2);
+  border:1px solid var(--line);font-size:12.5px;font-family:var(--mono)}
+.drow .sev{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:5px;flex:none;font-family:var(--font)}
+.drow .rid{color:var(--a1);font-weight:700;flex:none}
+.drow .loc{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap}
+.s-p0{background:var(--p0-soft);color:var(--p0)}
+.s-p1{background:var(--p1-soft);color:var(--p1)}
+.s-p2{background:var(--p2-soft);color:var(--p2)}
+.s-p3{background:var(--p3-soft);color:var(--p3)}
 
-/* 拖拽区 */
-.drop{border:2px dashed var(--hairline-strong);border-radius:var(--r-lg);padding:var(--s10) var(--s6);
-  text-align:center;transition:border-color .25s,background .25s,transform .25s var(--ease-out);cursor:pointer}
-.drop:hover,.drop.over{border-color:var(--primary);background:var(--primary-50);transform:translateY(-2px)}
-.drop svg{width:44px;height:44px;color:var(--primary);margin-bottom:var(--s3)}
-.drop h3{font-size:17px;margin-bottom:var(--s1)}
-.drop p{font-size:13.5px;color:var(--ink-muted)}
-.drop .fmts{margin-top:var(--s3);font-size:12px;color:var(--ink-subtle)}
-.drop .btns{margin-top:var(--s5);display:flex;justify-content:center;gap:var(--s3);flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:var(--r-full);
-  font-size:14px;font-weight:650;transition:background .2s,transform .2s,box-shadow .2s,border-color .2s}
-.btn-pri{background:var(--primary);color:#fff}
-.btn-pri:hover{background:var(--primary-600);transform:translateY(-1px);box-shadow:0 8px 18px -8px rgba(37,99,235,.6)}
-.btn-ghost{border:1px solid var(--hairline-strong);color:var(--ink-soft);background:var(--surface)}
-.btn-ghost:hover{border-color:var(--primary);color:var(--primary-600);background:var(--primary-50)}
+/* ============ 数字带 ============ */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.stat{
+  text-align:center;padding:28px 14px;background:var(--surface);border:1px solid var(--line);
+  border-radius:18px;box-shadow:var(--neu-out);
+  transition:transform var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out);
+}
+.stat:hover{transform:translateY(-5px);box-shadow:var(--sh-1)}
+.stat .num{font-size:clamp(28px,3vw,38px);font-weight:800;letter-spacing:-.02em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.15}
+.stat .lab{font-size:14px;color:var(--muted);font-weight:550;margin-top:2px}
+
+/* ============ 功能 Bento ============ */
+/* 3×3 精确铺满：主卡占 2×2（4 格），其余 5 张各 1 格，共 9 格。
+   历史上 b-wide 也 span 2，凑成 10 格装不进 3 列，导致末行右侧空两列。 */
+.bento{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:minmax(170px,auto);gap:16px}
+.b-card{padding:26px;display:flex;flex-direction:column;gap:11px}
+.b-main{grid-column:span 2;grid-row:span 2;padding:32px}
+.b-icon{
+  width:44px;height:44px;border-radius:13px;background:var(--grad);display:grid;place-items:center;color:#fff;
+  box-shadow:0 8px 18px -8px rgba(4,120,87,.6),inset 0 1px 0 rgba(255,255,255,.35);flex:none;
+}
+.b-icon svg{width:21px;height:21px}
+.b-icon.soft{background:var(--surface-2);color:var(--a1);box-shadow:var(--neu-in)}
+.b-card h3{font-size:18px;font-weight:750;letter-spacing:-.01em}
+.b-card p{font-size:14.5px;color:var(--muted);line-height:1.75}
+.b-main h3{font-size:24px;margin-top:16px}
+.b-main>p{font-size:15.5px;max-width:560px}
+.sev-mini{display:grid;gap:9px;margin-top:22px}
+.sev-mini div{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted)}
+.sev-mini b{font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;flex:none;letter-spacing:.03em}
+
+/* ============ 快速上手 ============ */
+.steps{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:12px;align-items:stretch}
+.step{padding:30px 24px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh-1);
+  transition:transform var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out)}
+.step:hover{transform:translateY(-6px);box-shadow:var(--sh-2)}
+.step .st-num{
+  width:48px;height:48px;border-radius:15px;background:var(--grad);color:#fff;display:grid;place-items:center;
+  font-size:20px;font-weight:800;margin-bottom:16px;
+  box-shadow:var(--sh-accent),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.step h3{font-size:18px;font-weight:750;margin-bottom:8px}
+.step p{font-size:14px;color:var(--muted);line-height:1.7}
+.step-arrow{display:grid;place-items:center;color:var(--line-strong)}
+.step-arrow svg{width:22px;height:22px}
+
+/* ============ 规则库 ============ */
+.rule-tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.rule-search{position:relative;flex:1;min-width:240px}
+.rule-search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
+.rule-search input{
+  width:100%;height:42px;padding:0 16px 0 38px;border:1px solid var(--line-strong);background:var(--surface);
+  border-radius:999px;font-size:14px;font-family:var(--font);color:var(--ink);
+}
+.rule-search input:focus{outline:none;border-color:var(--a1);box-shadow:0 0 0 3px rgba(4,120,87,.13)}
+.chipbar{display:flex;gap:7px;flex-wrap:wrap}
+.chip{
+  font-size:13px;font-weight:650;padding:8px 16px;border-radius:999px;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--muted);cursor:pointer;
+  transition:all var(--dur) var(--ease-out);
+}
+.chip:hover{border-color:var(--a1);color:var(--a1)}
+.chip.on{background:var(--a1);border-color:var(--a1);color:#fff;box-shadow:0 6px 14px -8px rgba(4,120,87,.7)}
+
+.rulewrap{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface)}
+.ruletable{width:100%;border-collapse:collapse;font-size:13.5px}
+.ruletable th{
+  text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  padding:13px 16px;background:var(--surface-2);border-bottom:1px solid var(--line);font-weight:800;
+}
+.ruletable td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+.ruletable tr:last-child td{border-bottom:0}
+.ruletable tr:hover td{background:rgba(4,120,87,.03)}
+.ruletable .rid{font-family:var(--mono);font-weight:700;color:var(--a1);white-space:nowrap}
+.ruletable .rfix{color:var(--muted);font-size:12.8px;line-height:1.6}
+.mini-tag{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.tag-p0{background:var(--p0);color:#fff}
+.tag-p1{background:var(--p1);color:#fff}
+.tag-p2{background:var(--p2);color:#fff}
+.tag-p3{background:var(--p3);color:#fff}
+.rule-empty{padding:34px;text-align:center;color:var(--muted);font-size:14px}
+
+/* ============ 版本日志 ============ */
+.timeline{list-style:none;position:relative;padding-left:0}
+.timeline::before{content:"";position:absolute;left:96px;top:12px;bottom:12px;width:2px;
+  background:linear-gradient(to bottom,var(--a1),var(--a2) 60%,transparent);opacity:.26}
+.entry{position:relative;padding:0 0 34px 120px}
+.entry:last-child{padding-bottom:0}
+.tl-ver{
+  position:absolute;left:0;top:0;font-family:var(--mono);font-size:12.5px;font-weight:800;
+  background:var(--surface);border:1.5px solid var(--a1);color:var(--a1);padding:4px 11px;border-radius:999px;white-space:nowrap;
+}
+.entry.older .tl-ver{border-color:var(--line-strong);color:var(--muted)}
+.tl-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:3px}
+.tl-date{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;font-family:var(--mono)}
+.tl-now{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:#fff;background:var(--a1);padding:2px 9px;border-radius:999px}
+.tl-title{font-size:17px;font-weight:750;margin-top:8px}
+.kind-block{margin-top:14px}
+.kind-badge{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.06em;padding:2px 10px;border-radius:999px;border:1px solid}
+.k-fix{color:#0f766e;background:#f0fdfa;border-color:#99f6e4}
+.k-add{color:#047857;background:#ecfdf5;border-color:#a7f3d0}
+.k-sec{color:#b91c1c;background:#fef2f2;border-color:#fecaca}
+.k-limit{color:#a16207;background:#fefce8;border-color:#fde68a}
+.items{margin:10px 0 0;padding:0;list-style:none}
+.items li{position:relative;padding:0 0 6px 18px;font-size:14px;color:var(--ink);opacity:.9;line-height:1.72}
+.items li::before{content:"";position:absolute;left:3px;top:.7em;width:5px;height:5px;border-radius:50%;background:var(--a1);opacity:.5}
+.items li code{font-size:.86em}
+
+/* 已知限制 / 注意事项双栏 */
+.caveats{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:36px}
+.caveat{padding:26px;border-radius:18px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--sh-1)}
+.caveat h3{font-size:16.5px;font-weight:750;margin-bottom:12px;display:flex;align-items:center;gap:9px}
+.caveat h3 svg{width:19px;height:19px;flex:none}
+.caveat.limit h3{color:#a16207}
+.caveat.note h3{color:var(--a1)}
+.caveat ul{margin:0;padding:0;list-style:none}
+.caveat li{position:relative;padding:0 0 8px 20px;font-size:13.8px;color:var(--muted);line-height:1.75}
+.caveat li:last-child{padding-bottom:0}
+.caveat li::before{content:"";position:absolute;left:2px;top:.68em;width:6px;height:6px;border-radius:2px;transform:rotate(45deg)}
+.caveat.limit li::before{background:#fbbf24}
+.caveat.note li::before{background:var(--a2)}
+
+/* 引擎 / 技能 分工双栏 */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}
+.duo-col{padding:28px;border-radius:18px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--sh-1)}
+.duo-tag{display:inline-block;font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.04em;
+  padding:4px 11px;border-radius:999px;background:var(--surface-2);color:var(--a1);box-shadow:var(--neu-in);margin-bottom:16px}
+.duo-tag.alt{color:#0891b2}
+.duo-col h3{font-size:18px;font-weight:750;margin-bottom:9px}
+.duo-col p{font-size:14px;color:var(--muted);line-height:1.75;margin-bottom:16px}
+.duo-col ul{margin:0;padding:0;list-style:none}
+.duo-col li{position:relative;padding:0 0 8px 18px;font-size:13.5px;color:var(--muted);line-height:1.7}
+.duo-col li:last-child{padding-bottom:0}
+.duo-col li::before{content:"";position:absolute;left:2px;top:.66em;width:5px;height:5px;border-radius:2px;transform:rotate(45deg);background:var(--a2)}
+
+/* ============ 下载区 ============ */
+.dl-panel{
+  border-radius:24px;padding:40px;position:relative;overflow:hidden;
+  background:linear-gradient(150deg,#08322a 0%,#0b3f37 46%,#0d4f52 100%);
+  color:#e6f4ef;box-shadow:0 30px 64px -30px rgba(8,50,42,.6);
+}
+.dl-panel::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(600px 300px at 88% 0%,rgba(34,211,238,.16),transparent 66%)}
+.dl-inner{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:36px;align-items:center}
+.dl-panel h2{font-size:clamp(24px,2.8vw,32px);font-weight:820;letter-spacing:-.01em;line-height:1.28;margin-bottom:12px}
+.dl-panel p{font-size:15px;color:#a8c9c0;max-width:48ch}
+.dl-btns{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.btn-white{background:#fff;color:#08322a;box-shadow:0 12px 28px -12px rgba(0,0,0,.5)}
+.btn-white:hover{transform:translateY(-3px);box-shadow:0 18px 36px -14px rgba(0,0,0,.55)}
+.btn-line{background:rgba(255,255,255,.08);color:#e6f4ef;border:1px solid rgba(255,255,255,.24)}
+.btn-line:hover{transform:translateY(-3px);background:rgba(255,255,255,.14)}
+.dl-meta{margin-top:24px;display:flex;gap:20px;flex-wrap:wrap;font-size:12.5px;color:#8fb3a9;font-family:var(--mono)}
+.dl-card{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:22px;
+  backdrop-filter:blur(6px);
+}
+.dl-card h4{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#8fb3a9;font-weight:800;margin-bottom:14px}
+.dl-card .file{font-family:var(--mono);font-size:13.5px;color:#e6f4ef;word-break:break-all;margin-bottom:14px}
+.dl-card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:12.8px}
+.dl-card dt{color:#8fb3a9}
+.dl-card dd{margin:0;color:#e6f4ef;font-family:var(--mono);word-break:break-all}
+
+/* ============ FAQ ============ */
+.faq{display:grid;gap:10px;max-width:880px;margin:0 auto}
+.faq-item{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-1);overflow:hidden}
+.faq-item summary{
+  padding:18px 22px;font-size:15.5px;font-weight:650;cursor:pointer;display:flex;align-items:center;gap:12px;
+  list-style:none;transition:color var(--dur) var(--ease-out);
+}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary:hover{color:var(--a1)}
+.faq-ico{margin-left:auto;flex:none;width:22px;height:22px;display:grid;place-items:center;color:var(--muted);
+  transition:transform var(--dur) var(--ease-out)}
+.faq-ico svg{width:15px;height:15px;stroke-width:2.4}
+.faq-item[open] .faq-ico{transform:rotate(45deg);color:var(--a1)}
+.faq-a{padding:0 22px 20px;font-size:14.2px;color:var(--muted);line-height:1.8}
+.faq-a code{font-size:.85em}
+.faq-a b{color:var(--ink)}
+
+/* ============ 页脚 ============ */
+.footer{margin-top:72px;padding:56px 0 36px;border-top:1px solid var(--line);background:var(--surface)}
+.footer-top{display:flex;justify-content:space-between;gap:36px;flex-wrap:wrap}
+.footer-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;margin-bottom:10px}
+.footer-brand .mark{width:28px;height:28px;border-radius:9px;background:var(--grad);display:grid;place-items:center;color:#fff}
+.footer-brand .mark svg{width:16px;height:16px}
+.footer-note{font-size:13px;color:var(--muted);max-width:44ch;line-height:1.75}
+.footer-cols{display:flex;gap:56px;flex-wrap:wrap}
+.footer-col h4{font-size:11.5px;letter-spacing:.14em;color:var(--muted);font-weight:800;text-transform:uppercase;margin-bottom:12px}
+.footer-col a{display:block;padding:4px 0;font-size:13.5px;color:var(--muted);transition:color var(--dur) var(--ease-out),transform var(--dur) var(--ease-out)}
+.footer-col a:hover{color:var(--a1);transform:translateX(3px)}
+.footer-bottom{
+  margin-top:32px;padding-top:20px;border-top:1px solid var(--line);
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.footer-bottom .verlink{font-family:var(--mono);font-weight:700;color:var(--muted);transition:color var(--dur)}
+.footer-bottom .verlink:hover{color:var(--a1)}
+
+/* ============ 审计工具本体 ============ */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--sh-1);
+  padding:32px;position:relative;overflow:hidden;margin-bottom:20px}
+.panel::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--grad)}
+.panel h2{font-size:20px;font-weight:780;margin-bottom:6px;letter-spacing:-.01em}
+.panel .p-desc{color:var(--muted);font-size:14px;margin-bottom:22px}
+
+.drop{border:2px dashed var(--line-strong);border-radius:16px;padding:40px 24px;text-align:center;cursor:pointer;
+  transition:border-color var(--dur),background var(--dur),transform var(--dur) var(--ease-out)}
+.drop:hover,.drop.over{border-color:var(--a1);background:rgba(4,120,87,.04);transform:translateY(-2px)}
+.drop>svg{width:42px;height:42px;color:var(--a1);margin:0 auto 12px}
+.drop h3{font-size:17px;font-weight:750;margin-bottom:4px}
+.drop p{font-size:13.5px;color:var(--muted)}
+.drop .btns{margin-top:18px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.drop .fmts{margin-top:14px;font-size:12px;color:var(--muted)}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* 进度 */
-.prog{display:none;margin-top:var(--s5);align-items:center;gap:var(--s3);font-size:13.5px;color:var(--ink-soft)}
+.prog{display:none;margin-top:18px;align-items:center;gap:12px;font-size:13.5px;color:var(--muted)}
 .prog.show{display:flex}
-.prog .bar{flex:1;height:6px;background:var(--surface-2);border-radius:var(--r-full);overflow:hidden}
-.prog .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--cyan));
-  border-radius:var(--r-full);transition:width .2s}
+.prog .bar{flex:1;height:6px;background:var(--surface-2);border-radius:999px;overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:var(--grad);border-radius:999px;transition:width .2s}
 
-/* ============ 报告 ============ */
 #report{display:none}
-#report.show{display:block;animation:rise-in .5s var(--ease-out) both}
-.report-head{display:flex;align-items:center;gap:var(--s8);flex-wrap:wrap;margin-bottom:var(--s6)}
-.score-ring{position:relative;width:132px;height:132px;flex:none}
+#report.show{display:block}
+.report-head{display:flex;align-items:center;gap:32px;flex-wrap:wrap;margin-bottom:24px}
+.score-ring{position:relative;width:128px;height:128px;flex:none}
 .score-ring svg{transform:rotate(-90deg)}
-.score-ring .val{position:absolute;inset:0;display:grid;place-items:center;
-  font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.score-ring .val small{display:block;font-size:11px;font-weight:700;color:var(--ink-muted);
-  letter-spacing:.12em;text-align:center;margin-top:2px}
-.verdict h3{font-size:19px;margin-bottom:var(--s1)}
-.verdict p{color:var(--ink-soft);font-size:14px;max-width:60ch}
-.verdict .meta{margin-top:var(--s3);display:flex;gap:var(--s4);flex-wrap:wrap;
-  font-size:12.5px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
-.report-actions{margin-left:auto;display:flex;gap:var(--s3);flex-wrap:wrap}
-
-/* 严重度统计卡 */
-.sevgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--s4);margin-bottom:var(--s6)}
-.sevcard{border:1px solid var(--hairline);border-radius:var(--r-md);padding:var(--s4) var(--s5);
-  background:var(--surface);cursor:pointer;transition:transform .2s var(--ease-out),box-shadow .2s,border-color .2s;
-  user-select:none}
-.sevcard:hover{transform:translateY(-3px);box-shadow:var(--e2)}
-.sevcard .n{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
-.sevcard .t{font-size:12px;font-weight:700;letter-spacing:.08em;margin-top:2px}
-.sevcard.on{border-color:currentColor;box-shadow:0 0 0 3px rgba(37,99,235,.10)}
-.sev-p0 .n{color:var(--p0)}.sev-p0 .t{color:var(--p0)}.sev-p0{background:var(--p0-50)}
-.sev-p1 .n{color:var(--p1)}.sev-p1 .t{color:var(--p1)}.sev-p1{background:var(--p1-50)}
-.sev-p2 .n{color:var(--p2)}.sev-p2 .t{color:var(--p2)}.sev-p2{background:var(--p2-50)}
-.sev-p3 .n{color:var(--p3)}.sev-p3 .t{color:var(--p3)}.sev-p3{background:var(--p3-50)}
-.sev-ok .n{color:var(--ok)}.sev-ok .t{color:var(--ok)}.sev-ok{background:#F0FDF4}
-
-/* 搜索与过滤条 */
-.filterbar{display:flex;gap:var(--s3);align-items:center;margin-bottom:var(--s5);flex-wrap:wrap}
-.filterbar .fsearch{flex:1;min-width:220px;position:relative}
-.filterbar .fsearch svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);
-  width:14px;height:14px;color:var(--ink-subtle);pointer-events:none}
-.filterbar input{width:100%;height:40px;padding:0 14px 0 32px;border:1px solid var(--hairline-strong);
-  background:var(--surface);border-radius:var(--r-full);font-size:13.5px;color:var(--ink)}
-.filterbar input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
-.filterbar .clear{font-size:13px;font-weight:650;color:var(--ink-muted);padding:8px 16px;
-  border:1px solid var(--hairline-strong);border-radius:var(--r-full);transition:all .18s}
-.filterbar .clear:hover{color:var(--primary-600);border-color:var(--primary);background:var(--primary-50)}
-
-/* 发现分组 */
-.sev-block{margin-bottom:var(--s6)}
-.sev-block .sb-head{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s3);
-  padding-bottom:var(--s2);border-bottom:1px solid var(--hairline)}
-.sev-block .sb-tag{font-size:11.5px;font-weight:800;letter-spacing:.06em;padding:3px 12px;
-  border-radius:var(--r-full);font-variant-numeric:tabular-nums}
-.sev-block .sb-head h3{font-size:15.5px}
-.sev-block .sb-head .sb-cnt{margin-left:auto;font-size:12px;font-weight:700;color:var(--ink-muted);
+.score-ring .val{position:absolute;inset:0;display:grid;place-items:center;font-size:32px;font-weight:800;
+  font-variant-numeric:tabular-nums;letter-spacing:-.03em;text-align:center;line-height:1.1}
+.score-ring .val small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.1em;margin-top:2px}
+.verdict h3{font-size:18.5px;font-weight:760;margin-bottom:5px}
+.verdict p{color:var(--muted);font-size:14px;max-width:60ch;line-height:1.7}
+.verdict .meta{margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);
   font-variant-numeric:tabular-nums}
-.tag-p0{background:var(--p0);color:#fff}.tag-p1{background:var(--p1);color:#fff}
-.tag-p2{background:var(--primary-100);color:var(--primary-600)}.tag-p3{background:var(--surface-2);color:var(--ink-muted)}
-.finding{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border:1px solid var(--hairline);
-  border-radius:var(--r-md);margin-bottom:var(--s2);background:var(--surface);
-  transition:border-color .18s,transform .18s var(--ease-out)}
-.finding:hover{border-color:var(--hairline-strong);transform:translateX(4px)}
+.report-actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+
+.sevgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:14px;margin-bottom:22px}
+.sevcard{border:1px solid var(--line);border-radius:14px;padding:16px 18px;cursor:pointer;user-select:none;
+  transition:transform var(--dur) var(--ease-out),box-shadow var(--dur),border-color var(--dur)}
+.sevcard:hover{transform:translateY(-3px);box-shadow:var(--sh-1)}
+.sevcard .n{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.sevcard .t{font-size:11.5px;font-weight:800;letter-spacing:.06em;margin-top:2px}
+.sevcard.on{box-shadow:0 0 0 3px rgba(4,120,87,.12);border-color:currentColor}
+.sev-p0{background:var(--p0-soft)}.sev-p0 .n,.sev-p0 .t{color:var(--p0)}
+.sev-p1{background:var(--p1-soft)}.sev-p1 .n,.sev-p1 .t{color:var(--p1)}
+.sev-p2{background:var(--p2-soft)}.sev-p2 .n,.sev-p2 .t{color:var(--p2)}
+.sev-p3{background:var(--p3-soft)}.sev-p3 .n,.sev-p3 .t{color:var(--p3)}
+.sev-ok{background:var(--ok-soft)}.sev-ok .n,.sev-ok .t{color:var(--ok)}
+
+.filterbar{display:flex;gap:12px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.filterbar .fsearch{flex:1;min-width:220px;position:relative}
+.filterbar .fsearch svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
+.filterbar input{width:100%;height:42px;padding:0 16px 0 38px;border:1px solid var(--line-strong);background:var(--surface);
+  border-radius:999px;font-size:13.5px;font-family:var(--font);color:var(--ink)}
+.filterbar input:focus{outline:none;border-color:var(--a1);box-shadow:0 0 0 3px rgba(4,120,87,.13)}
+.filterbar .clear{font-size:13px;font-weight:650;color:var(--muted);padding:9px 18px;border:1px solid var(--line-strong);
+  border-radius:999px;background:var(--surface);transition:all var(--dur)}
+.filterbar .clear:hover{color:var(--a1);border-color:var(--a1)}
+
+.sev-block{margin-bottom:22px}
+.sev-block .sb-head{display:flex;align-items:center;gap:12px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sev-block .sb-tag{font-size:11px;font-weight:800;padding:3px 11px;border-radius:999px;font-variant-numeric:tabular-nums}
+.sev-block .sb-head h3{font-size:15px;font-weight:750}
+.sev-block .sb-cnt{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.sb-desc{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.finding{display:flex;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;
+  background:var(--surface);transition:border-color var(--dur),transform var(--dur) var(--ease-out)}
+.finding:hover{border-color:var(--line-strong);transform:translateX(4px)}
 .finding .f-body{flex:1;min-width:0}
-.finding .f-top{display:flex;gap:var(--s3);align-items:baseline;flex-wrap:wrap}
-.finding .f-rule{font-size:12px;font-weight:800;font-family:"Cascadia Mono",Consolas,monospace;color:var(--primary-600)}
-.finding .f-title{font-size:14px;font-weight:650}
-.finding .f-loc{font-size:11.5px;color:var(--ink-subtle);font-family:"Cascadia Mono",Consolas,monospace;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.finding .f-excerpt{margin-top:var(--s1);font-size:12.5px;color:var(--ink-soft);
-  background:var(--surface-2);border:1px solid var(--hairline);border-radius:var(--r-sm);
-  padding:6px 10px;overflow-x:auto;white-space:pre;font-family:"Cascadia Mono",Consolas,monospace}
-.finding .f-fix{margin-top:var(--s2);font-size:12.5px;color:var(--ink-muted)}
-.finding .f-fix b{color:var(--teal);font-weight:700}
-.empty-f{display:none;text-align:center;padding:var(--s10);color:var(--ink-muted);
-  border:1px dashed var(--hairline-strong);border-radius:var(--r-lg);font-size:14px}
+.f-top{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.f-rule{font-size:12px;font-weight:800;font-family:var(--mono);color:var(--a1)}
+.f-title{font-size:14px;font-weight:650}
+.f-loc{font-size:11.5px;color:var(--muted);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.f-excerpt{margin-top:5px;font-size:12.5px;color:var(--ink);background:var(--surface-2);border:1px solid var(--line);
+  border-radius:8px;padding:6px 10px;overflow-x:auto;white-space:pre;font-family:var(--mono)}
+.f-fix{margin-top:7px;font-size:12.5px;color:var(--muted)}
+.f-fix b{color:var(--a1);font-weight:700}
+.empty-f{display:none;text-align:center;padding:40px;color:var(--muted);border:1px dashed var(--line-strong);
+  border-radius:16px;font-size:14px}
 .empty-f.show{display:block}
 
-/* 规则表 */
-.ruletable{width:100%;border-collapse:collapse;font-size:13px}
-.ruletable th{text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--ink-subtle);padding:8px 10px;border-bottom:1px solid var(--hairline-strong)}
-.ruletable td{padding:9px 10px;border-bottom:1px solid var(--hairline);vertical-align:top}
-.ruletable tr:hover td{background:var(--surface-2)}
-.ruletable .rid{font-family:"Cascadia Mono",Consolas,monospace;font-weight:700;color:var(--primary-600);white-space:nowrap}
-.ruletable .rsev{white-space:nowrap}
-.ruletable .rfix{color:var(--ink-muted);font-size:12.5px}
-.mini-tag{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:var(--r-full)}
+/* toast */
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:999;
+  background:#121a16;color:#fff;padding:11px 22px;border-radius:999px;font-size:13.5px;
+  box-shadow:0 12px 32px rgba(18,26,22,.28);transition:opacity .3s;opacity:0;pointer-events:none}
 
-/* 隐私说明 */
-.privacy{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s4) var(--s5);
-  background:var(--teal-50);border:1px solid rgba(15,118,110,.20);border-radius:var(--r-md);
-  font-size:13.5px;color:var(--teal);line-height:1.7}
-.privacy svg{flex:none;width:20px;height:20px;margin-top:2px}
-
-/* ============ 页脚（对齐站点） ============ */
-footer{background:var(--footer-bg);color:var(--footer-ink);padding:var(--s10) 0 var(--s6);
-  position:relative;overflow:hidden;margin-top:var(--s8)}
-footer::before{content:"";position:absolute;inset:0;pointer-events:none;
-  background:radial-gradient(600px 200px at 80% 0%,rgba(37,99,235,.08),transparent)}
-footer .wrap{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--s8)}
-footer .f-brand{display:flex;align-items:center;gap:10px;color:#E2E8F0;font-weight:700;font-size:14.5px}
-footer .f-brand .logo-mark{width:26px;height:26px}
-footer .f-note{margin-top:8px;max-width:46ch;line-height:1.7;font-size:12.5px}
-footer .f-col h4{font-size:11.5px;letter-spacing:.14em;color:#94A3B8;margin:0 0 10px;font-weight:800;text-transform:uppercase}
-footer .f-col a{display:block;padding:4px 0;font-size:13px;transition:color .18s,transform .18s var(--ease-out)}
-footer .f-col a:hover{color:#E2E8F0;transform:translateX(3px)}
-footer .f-bottom{position:relative;width:min(100% - var(--s8),var(--maxw));margin:var(--s8) auto 0;
-  padding-top:var(--s5);border-top:1px solid rgba(148,163,184,.15);display:flex;
-  justify-content:space-between;gap:var(--s4);flex-wrap:wrap;font-size:12.5px}
-footer .to-top{color:#94A3B8;font-weight:650;transition:color .18s}
-footer .to-top:hover{color:#E2E8F0}
-
+/* ============ 响应式 ============ */
+@media (max-width:1024px){
+  .hero-grid{grid-template-columns:1fr;gap:40px}
+  .hero{padding-top:142px}
+  .bento{grid-template-columns:repeat(2,1fr)}
+  .b-main{grid-column:span 2;grid-row:auto}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:1fr}
+  .step-arrow{transform:rotate(90deg);padding:4px 0}
+  .dl-inner{grid-template-columns:1fr;gap:26px}
+  .caveats{grid-template-columns:1fr}
+  .duo{grid-template-columns:1fr}
+}
 @media (max-width:720px){
-  .panel{padding:var(--s5)}
-  .drop{padding:var(--s8) var(--s4)}
-  .report-head{gap:var(--s5)}
+  .section{padding:64px 0}
+  .nav-links{display:none}
+  .nav-inner{gap:12px;padding:9px 10px 9px 16px}
+  .bento{grid-template-columns:1fr}
+  .b-main{grid-column:span 1}
+  .panel{padding:22px}
+  .dl-panel{padding:28px 22px}
+  .timeline::before{display:none}
+  .entry{padding-left:0}
+  .tl-ver{position:static;display:inline-block;margin-bottom:8px}
   .report-actions{margin-left:0}
-  footer .wrap{flex-direction:column}
+  .footer-cols{gap:32px}
 }
 </style>
 </head>
-<body>
+<body id="top">
+<div id="progress" aria-hidden="true"></div>
 
-<!-- 导航 -->
-<header class="nav">
-  <div class="nav-in">
-    <span class="logo"><span class="logo-mark">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </span>CodeAudit Lite<span class="sub">前端审计</span></span>
-    <nav class="nav-links">
+<div class="page">
+
+<!-- ============ 导航 ============ -->
+<nav class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="logo" href="#top" aria-label="CodeAudit Lite 首页">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
+      </span>
+      CodeAudit Lite
+    </a>
+    <div class="nav-links" id="navlinks">
       <a href="#scan">开始审计</a>
+      <a href="#features">功能</a>
       <a href="#rules">规则库</a>
-      <a href="intro.html">产品介绍</a>
-      <a href="changelog.html">更新日志</a>
-    </nav>
+      <a href="#changelog">版本日志</a>
+      <a href="#download">下载</a>
+    </div>
+    <a class="nav-cta" href="#download">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+      下载
+    </a>
+  </div>
+</nav>
+
+<!-- ============ Hero ============ -->
+<header class="hero">
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow reveal"><span class="dot"></span>纯前端 · 代码不出浏览器</span>
+        <h1 class="reveal" style="--i:1">把代码拖进浏览器<br>拿回<span class="grad-text">可信的分级结论</span></h1>
+        <p class="lead reveal" style="--i:2">
+          <b>37 条静态规则</b>覆盖凭据泄露、注入、反序列化与并发陷阱，产出
+          <b>P0-P3 四级分级</b>与健康评分。占位符智能去伪，误报率可控，一键导出 Markdown。
+          全程本地运行，<b>零后端、零依赖、零上传</b>。
+        </p>
+        <div class="hero-cta reveal" style="--i:3">
+          <a class="btn btn-primary" href="#scan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
+            立即开始审计
+          </a>
+          <a class="btn btn-ghost" href="#download">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+            下载离线包 · v1.3.0
+          </a>
+        </div>
+        <div class="hero-meta reveal" style="--i:4">
+          <span><i></i>无需安装</span>
+          <span><i></i>无账号体系</span>
+          <span><i></i>无遥测</span>
+          <span><i></i>MIT 许可</span>
+        </div>
+      </div>
+
+      <!-- 演示窗：审计结论 -->
+      <div class="demo reveal" style="--i:3" aria-hidden="true">
+        <div class="demo-bar">
+          <i></i><i></i><i></i>
+          <span class="demo-file">codeaudit — 审计结果</span>
+        </div>
+        <div class="demo-body">
+          <div class="demo-score">
+            <div class="ring">
+              <svg width="82" height="82" viewBox="0 0 82 82">
+                <circle cx="41" cy="41" r="34" fill="none" stroke="rgba(18,26,22,.08)" stroke-width="7"/>
+                <circle cx="41" cy="41" r="34" fill="none" stroke="#d97706" stroke-width="7" stroke-linecap="round"
+                        stroke-dasharray="213.6" stroke-dashoffset="94"/>
+              </svg>
+              <div class="v">5.6</div>
+            </div>
+            <div class="demo-verdict">
+              <div class="t">🟡 无阻断项，3 个 P1 待处置</div>
+              <div class="s">P1 不直接构成漏洞，但显著劣化安全边界，建议本迭代内修复。</div>
+            </div>
+          </div>
+          <div class="demo-rows">
+            <div class="drow"><span class="sev s-p1">P1</span><span class="rid">JAV-01</span>MD5 摘要<span class="loc">Auth.java:42</span></div>
+            <div class="drow"><span class="sev s-p1">P1</span><span class="rid">GO-01</span>无 Timeout<span class="loc">fetch.go:88</span></div>
+            <div class="drow"><span class="sev s-p2">P2</span><span class="rid">JS-06</span>setTimeout 字符串<span class="loc">app.js:19</span></div>
+            <div class="drow"><span class="sev s-p3">P3</span><span class="rid">GEN-01</span>TODO 残留<span class="loc">util.py:7</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
 
-<!-- Hero -->
-<section class="hero">
-  <div class="hero-bg"><div class="orb orb-a"></div><div class="orb orb-b"></div></div>
-  <div class="wrap">
-    <span class="badge"><span class="dot"></span>纯浏览器本地分析 · 代码零上传</span>
-    <h1>CodeAudit Lite</h1>
-    <p class="lede">把代码拖进浏览器，即刻得到 <b>P0-P3 四级分级</b>的安全与质量审计报告：
-      <b>37 条规则</b>覆盖凭据泄露 / 注入 / 反序列化 / 并发陷阱，占位符智能去伪，健康评分量化，一键导出 Markdown。全程本地运行，<b>代码不出浏览器</b>。</p>
-    <div class="stats">
-      <div class="stat"><div class="num" data-count="37"><em>条</em></div><div class="lab">审计规则</div></div>
-      <div class="stat"><div class="num" data-count="9"><em>类</em></div><div class="lab">语言支持</div></div>
-      <div class="stat"><div class="num" data-count="0"><em>上传</em></div><div class="lab">代码外发</div></div>
-      <div class="stat"><div class="num" data-count="0"><em>依赖</em></div><div class="lab">第三方库</div></div>
+<!-- ============ 数字带 ============ -->
+<section class="section" style="padding-top:16px;padding-bottom:16px">
+  <div class="container">
+    <div class="stats reveal">
+      <div class="stat"><div class="num">37</div><div class="lab">审计规则</div></div>
+      <div class="stat"><div class="num">9</div><div class="lab">语言与格式</div></div>
+      <div class="stat"><div class="num">0</div><div class="lab">代码外发</div></div>
+      <div class="stat"><div class="num">0</div><div class="lab">第三方依赖</div></div>
     </div>
   </div>
 </section>
 
-<main class="wrap">
-
-  <!-- 隐私说明 -->
-  <div class="privacy reveal" style="margin-bottom:var(--s6)">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-    <span><b>隐私边界</b>：本工具基于浏览器 File API 在本地内存中分析文件，<b>无任何网络请求、无后端、无遥测</b>。关闭页面即销毁全部数据。请勿审计涉密代码——即便本地分析，合规红线同样适用。</span>
-  </div>
-
-  <!-- 上传面板 -->
-  <section class="panel reveal" id="scan">
-    <h2>① 载入代码</h2>
-    <p class="p-desc">拖拽文件 / 文件夹到下方区域，或点击选择。支持 JS · TS · Python · Go · Java · SQL · JSON · YAML · Markdown · Shell 等文本格式，二进制文件自动跳过。</p>
-    <div class="drop" id="drop" tabindex="0" role="button" aria-label="选择或拖入待审计文件">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <h3>拖入文件或文件夹</h3>
-      <p>或将文件拖拽到此区域</p>
-      <div class="btns">
-        <button class="btn btn-pri" type="button" id="pickFiles">选择文件</button>
-        <button class="btn btn-ghost" type="button" id="pickDir">选择文件夹</button>
-      </div>
-      <p class="fmts">单文件 ≤ 2MB · 最多 300 个 · 自动跳过 node_modules / .git / 二进制</p>
-      <input type="file" id="fileInput" class="visually-hidden" multiple>
-      <input type="file" id="dirInput" class="visually-hidden" webkitdirectory>
+<!-- ============ 审计工具 ============ -->
+<section class="section" id="scan">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow"><span class="dot"></span>在线使用</span>
+      <h2>载入代码，出报告</h2>
+      <p>拖拽文件或整个文件夹，或点击选择。支持 JS/TS · Python · Go · Java · SQL · JSON · YAML · Markdown · Shell 等文本格式，二进制与依赖目录自动跳过。</p>
     </div>
-    <div class="prog" id="prog"><span id="progText">读取中…</span><div class="bar"><i id="progBar"></i></div></div>
-  </section>
 
-  <!-- 报告 -->
-  <section class="panel" id="report" aria-live="polite">
-    <h2>② 审计报告</h2>
-    <p class="p-desc">结论先行：先看健康评分与阻断项，再逐条处置。点击严重度卡片可过滤对应级别。</p>
-
-    <div class="report-head">
-      <div class="score-ring">
-        <svg width="132" height="132" viewBox="0 0 132 132">
-          <circle cx="66" cy="66" r="56" fill="none" stroke="rgba(30,41,59,.08)" stroke-width="10"/>
-          <circle id="ringArc" cx="66" cy="66" r="56" fill="none" stroke="#10B981" stroke-width="10"
-                  stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="351.86"
-                  style="transition:stroke-dashoffset 1s cubic-bezier(.22,1,.36,1),stroke .4s"/>
-        </svg>
-        <div class="val"><div><span id="scoreVal">–</span><small>健康评分</small></div></div>
+    <div class="panel reveal">
+      <h2>① 载入代码</h2>
+      <p class="p-desc">单文件 ≤ 2MB · 最多 300 个文件。所有分析在浏览器内存中完成，关闭页面即销毁。</p>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="选择或拖入待审计文件">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>拖入文件或文件夹</h3>
+        <p>也可点击下方按钮选择</p>
+        <div class="btns">
+          <button class="btn btn-primary btn-sm" type="button" id="pickFiles">选择文件</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="pickDir">选择文件夹</button>
+        </div>
+        <p class="fmts">自动跳过 node_modules / .git / dist / vendor / 二进制文件</p>
+        <input type="file" id="fileInput" class="visually-hidden" multiple>
+        <input type="file" id="dirInput" class="visually-hidden" webkitdirectory>
       </div>
-      <div class="verdict">
-        <h3 id="verdictTitle">–</h3>
-        <p id="verdictText">–</p>
-        <div class="meta">
-          <span>📁 <b id="mFiles">0</b> 文件</span>
-          <span>📄 <b id="mLoc">0</b> 行</span>
-          <span>🔍 <b id="mScanned">0</b> 已扫描</span>
-          <span>⏭ <b id="mSkipped">0</b> 已跳过</span>
+      <div class="prog" id="prog"><span id="progText">读取中…</span><div class="bar"><i id="progBar"></i></div></div>
+    </div>
+
+    <div class="panel" id="report" aria-live="polite">
+      <h2>② 审计报告</h2>
+      <p class="p-desc">结论先行：先看健康评分与阻断项，再逐条处置。点击严重度卡片可过滤对应级别。</p>
+
+      <div class="report-head">
+        <div class="score-ring">
+          <svg width="128" height="128" viewBox="0 0 128 128">
+            <circle cx="64" cy="64" r="54" fill="none" stroke="rgba(18,26,22,.08)" stroke-width="10"/>
+            <circle id="ringArc" cx="64" cy="64" r="54" fill="none" stroke="#047857" stroke-width="10"
+                    stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29"
+                    style="transition:stroke-dashoffset 1s cubic-bezier(.25,1,.5,1),stroke .4s"/>
+          </svg>
+          <div class="val"><div><span id="scoreVal">–</span><small>健康评分</small></div></div>
+        </div>
+        <div class="verdict">
+          <h3 id="verdictTitle">–</h3>
+          <p id="verdictText">–</p>
+          <div class="meta">
+            <span>📁 <b id="mFiles">0</b> 文件</span>
+            <span>📄 <b id="mLoc">0</b> 行</span>
+            <span>🔍 <b id="mScanned">0</b> 已扫描</span>
+            <span>⏭ <b id="mSkipped">0</b> 已跳过</span>
+          </div>
+        </div>
+        <div class="report-actions">
+          <button class="btn btn-primary btn-sm" type="button" id="btnExport">导出 Markdown</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="btnReset">清空重来</button>
         </div>
       </div>
-      <div class="report-actions">
-        <button class="btn btn-pri" type="button" id="btnExport">导出 Markdown</button>
-        <button class="btn btn-ghost" type="button" id="btnReset">清空重来</button>
+
+      <div class="sevgrid" id="sevgrid"></div>
+
+      <div class="filterbar">
+        <div class="fsearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3" stroke-linecap="round"/></svg>
+          <input type="search" id="fText" placeholder="过滤：规则 ID / 标题 / 文件路径 / 代码片段">
+        </div>
+        <button class="clear" id="fClear" type="button">清除过滤</button>
       </div>
-    </div>
 
-    <div class="sevgrid" id="sevgrid"></div>
-
-    <div class="filterbar">
-      <div class="fsearch">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3" stroke-linecap="round"/></svg>
-        <input type="search" id="fText" placeholder="过滤：规则 ID / 标题 / 文件路径 / 代码片段">
-      </div>
-      <button class="clear" id="fClear" type="button">清除过滤</button>
-    </div>
-
-    <div id="findings"></div>
-    <div class="empty-f" id="noFindings">当前过滤条件下无发现。🎉</div>
-  </section>
-
-  <!-- 规则库 -->
-  <section class="panel reveal" id="rules">
-    <h2>③ 规则库（37 条）</h2>
-    <p class="p-desc">分级体系源自业界通用代码审计方法论：P0 阻断 / P1 严重 / P2 建议 / P3 风格。secret 类规则内置占位符去伪（<code>&lt;TOKEN&gt;</code>、<code>${ENV}</code>、全大写蛇形不误报）。</p>
-    <div style="overflow-x:auto">
-      <table class="ruletable">
-        <thead><tr><th>规则 ID</th><th>级别</th><th>标题</th><th>修复方向</th></tr></thead>
-        <tbody id="ruleBody"></tbody>
-      </table>
-    </div>
-  </section>
-
-</main>
-
-<!-- 页脚 -->
-<footer>
-  <div class="wrap">
-    <div>
-      <div class="f-brand"><span class="logo-mark">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span>CodeAudit Lite</div>
-      <p class="f-note">纯前端代码审计组件：37 条规则 × P0-P3 分级 × 占位符去伪 × 健康评分。零依赖、零后端、零上传，适合内网与合规敏感场景的快速自查。</p>
-    </div>
-    <div class="f-col">
-      <h4>页面</h4>
-      <a href="#scan">开始审计</a>
-      <a href="#rules">规则库</a>
-      <a href="intro.html">产品介绍</a>
-      <a href="changelog.html">更新日志</a>
+      <div id="findings"></div>
+      <div class="empty-f" id="noFindings">当前过滤条件下无发现。🎉</div>
     </div>
   </div>
-  <div class="f-bottom">
-    <span>CodeAudit Lite v1.0.0 · 本地静态组件</span>
-    <a class="to-top" href="#top">回到顶部 ↑</a>
+</section>
+
+<!-- ============ 功能 ============ -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="section-head center reveal">
+      <span class="eyebrow"><span class="dot"></span>01 功能</span>
+      <h2>一个页面，覆盖审计闭环</h2>
+      <p>从载入到导出全在本地完成。每项能力既可独立使用，也能串成完整流水线。</p>
+    </div>
+
+    <div class="bento reveal">
+      <div class="card b-card b-main">
+        <div class="b-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <h3>分级不是为了好看，是为了决策</h3>
+        <p>P0-P3 对应明确的处置语义。P0 是合入闸门，P3 是顺手清理——不同级别不同动作，避免「一堆问题」无从下手。</p>
+        <div class="sev-mini">
+          <div><b class="tag-p0">P0 阻断</b>可利用缺陷 / 凭据泄露 · 修复前禁止合入</div>
+          <div><b class="tag-p1">P1 严重</b>安全边界劣化 · 本迭代内修复</div>
+          <div><b class="tag-p2">P2 建议</b>质量隐患 · 排期优化</div>
+          <div><b class="tag-p3">P3 风格</b>卫生问题 · 顺手清理</div>
+        </div>
+      </div>
+
+      <div class="card b-card">
+        <div class="b-icon soft">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
+        </div>
+        <h3>多语言规则扫描</h3>
+        <p>按扩展名自动识别语言，命中对应规则子集，不跨语言误报。</p>
+      </div>
+
+      <div class="card b-card">
+        <div class="b-icon soft">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+        </div>
+        <h3>健康评分量化</h3>
+        <p>加权扣分 + 2000 行基线归一化，1-10 分，交付质量一眼可比。</p>
+      </div>
+
+      <div class="card b-card">
+        <div class="b-icon soft">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M15 10l-3 3-2-2"/></svg>
+        </div>
+        <h3>占位符智能去伪</h3>
+        <p><code>&lt;TOKEN&gt;</code>、<code>${ENV_VAR}</code>、全大写蛇形常量不误报；而真实云厂商前缀（如 AWS <code>AKIA…</code>）即使形态与常量名重合也绝不放过——去伪规则的第一原则是不放走真凭据。</p>
+      </div>
+
+      <div class="card b-card">
+        <div class="b-icon soft">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.6" fill="currentColor"/><circle cx="15" cy="12" r="1.6" fill="currentColor"/><circle cx="7" cy="18" r="1.6" fill="currentColor"/></svg>
+        </div>
+        <h3>分级过滤与检索</h3>
+        <p>卡片过滤级别，关键词实时检索规则 ID、路径与代码片段。</p>
+      </div>
+
+      <div class="card b-card">
+        <div class="b-icon soft">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+        </div>
+        <h3>Markdown 报告导出</h3>
+        <p>结论 + 指标表 + 分级明细，直接贴进 PR、周报或缺陷系统。</p>
+      </div>
+    </div>
+
+    <!-- 引擎与技能的分工，避免被当成同一件事 -->
+    <div class="duo reveal">
+      <div class="duo-col">
+        <span class="duo-tag">引擎 · engine.js</span>
+        <h3>负责扫出什么</h3>
+        <p>37 条可执行规则，正则级扫描，纯确定性输出。给什么代码判什么结果，没有判断力，也不需要。</p>
+        <ul>
+          <li>按扩展名选语言子集</li>
+          <li>命中即产出 finding</li>
+          <li>加权算健康分</li>
+        </ul>
+      </div>
+      <div class="duo-col">
+        <span class="duo-tag alt">技能 · skill/</span>
+        <h3>负责怎么判、怎么改</h3>
+        <p>方法论与判据：级别怎么定、修复能不能自动执行、审查到什么程度算够。这部分靠人和 agent 判断，无法写成正则。</p>
+        <ul>
+          <li>P0–P3 分级判据与 impact 锚点</li>
+          <li>24 个修复标签 × 10 个动词</li>
+          <li>三段式验收与三态判定</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 规则库 ============ -->
+<section class="section" id="rules">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow"><span class="dot"></span>02 规则库</span>
+      <h2>37 条规则，每条都写清为什么错</h2>
+      <p>与 code-audit-and-fix 方法论同源：P0 阻断 / P1 严重 / P2 建议 / P3 风格。secret 类规则内置占位符去伪。</p>
+    </div>
+
+    <div class="reveal">
+      <div class="rule-tools">
+        <div class="rule-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3" stroke-linecap="round"/></svg>
+          <input type="search" id="ruleSearch" placeholder="搜索规则 ID / 标题 / 修复方向">
+        </div>
+        <div class="chipbar" id="ruleChips">
+          <button class="chip on" data-sev="ALL" type="button">全部 <span id="cntAll">37</span></button>
+          <button class="chip" data-sev="P0" type="button">P0</button>
+          <button class="chip" data-sev="P1" type="button">P1</button>
+          <button class="chip" data-sev="P2" type="button">P2</button>
+          <button class="chip" data-sev="P3" type="button">P3</button>
+        </div>
+      </div>
+      <div class="rulewrap">
+        <table class="ruletable">
+          <thead><tr><th style="width:92px">规则 ID</th><th style="width:64px">级别</th><th style="width:210px">标题</th><th>修复方向</th></tr></thead>
+          <tbody id="ruleBody"></tbody>
+        </table>
+        <div class="rule-empty" id="ruleEmpty" style="display:none">没有匹配的规则。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 快速上手 ============ -->
+<section class="section" id="how">
+  <div class="container">
+    <div class="section-head center reveal">
+      <span class="eyebrow"><span class="dot"></span>03 快速上手</span>
+      <h2>三步出报告</h2>
+      <p>在线直接用，或下载离线包放进内网。两种用法功能完全一致。</p>
+    </div>
+
+    <div class="steps">
+      <article class="step reveal">
+        <div class="st-num">1</div>
+        <h3>打开工具</h3>
+        <p>本页就是工具。离线场景下载压缩包，解压后双击 <code>index.html</code> 即可，无需服务器、无需安装。</p>
+      </article>
+      <div class="step-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg>
+      </div>
+      <article class="step reveal" style="--i:1">
+        <div class="st-num">2</div>
+        <h3>拖入代码</h3>
+        <p>把单个文件、多选文件或整个目录拖进虚线区域。依赖目录与二进制自动跳过，不会拖慢也不会污染结果。</p>
+      </article>
+      <div class="step-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m0 0l-6-6m6 6l-6 6"/></svg>
+      </div>
+      <article class="step reveal" style="--i:2">
+        <div class="st-num">3</div>
+        <h3>读报告、做处置</h3>
+        <p>先看评分环与结论语：有 P0 先停下修；无 P0 按分级排期。处置完一键导出 Markdown 留档。</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 版本日志 ============ -->
+<section class="section" id="changelog">
+  <div class="container">
+    <div class="section-head reveal">
+      <span class="eyebrow"><span class="dot"></span>04 版本日志</span>
+      <h2>改了什么，为什么改</h2>
+      <p>遵循语义化版本。每条变更都注明类型，限制与风险不藏着。</p>
+    </div>
+
+    <ol class="timeline reveal">
+      <li class="entry">
+        <span class="tl-ver">1.3.0</span>
+        <div class="tl-head"><span class="tl-date">2026-12-08</span><span class="tl-now">当前版本</span></div>
+        <div class="tl-title">技能升级 v4.4.0：审查维度扩展</div>
+
+        <section class="kind-block">
+          <span class="kind-badge k-add">新增</span>
+          <ul class="items">
+            <li><strong>审查维度扩展</strong>：代码层面（面条式代码、散弹枪手术、神秘代码、断言滥用、零测试模块）、架构与设计层面（单体地狱、分布式单体、大泥球、数据库设计缺陷、可观测性缺口）、依赖与构建层面（依赖地狱、构建缓慢）、文档与知识层面（文档过期、知识孤岛）。另按全栈开发 / 架构设计 / 代码审查 / DevOps 运维四类增补健壮性检查。</li>
+            <li><strong>架构反模式识别</strong>（技能 §4.9）：8 项反模式清单 + 耦合度量化（Ca / Ce / I）。</li>
+            <li><strong>数据库设计检查</strong>（技能 §4.10）：约束完整性、索引健康、查询形态、范式冗余、事务边界、迁移安全、敏感数据 7 项。</li>
+            <li><strong>机检 42 → 58 项</strong>：新增 16 项断言覆盖扩展维度落位与标签闭集守恒（24 个修复标签闭集不破）。</li>
+          </ul>
+        </section>
+
+        <section class="kind-block">
+          <span class="kind-badge k-sec">变更</span>
+          <ul class="items">
+            <li><strong>技能文件名 ASCII 化</strong>：<code>B-硬门禁-…md</code> → <code>hard-gates.md</code>。旧名含中文，部分解压工具显示乱码条目。文件内容不变。</li>
+            <li><strong>企业就绪度 9 条 bullet 精简为 5 行「检查动作 + 归口」表</strong>；前端与接口专项 overlay 新增。</li>
+          </ul>
+        </section>
+
+        <section class="kind-block">
+          <span class="kind-badge k-limit">已知限制</span>
+          <ul class="items">
+            <li>引擎未改动（1.1.0），37 条规则不变；扩展维度由技能承担判据与归口，引擎扫描面未扩。</li>
+            <li>其余限制同 1.2.0（静态规则非 SAST 替代、单行正则、UTF-8 单一编码、容量上限、去伪偏保守）。</li>
+          </ul>
+        </section>
+      </li>
+
+      <li class="entry older">
+        <span class="tl-ver">1.2.0</span>
+        <div class="tl-head"><span class="tl-date">2026-11-30</span></div>
+        <div class="tl-title">随包提供审计方法论 skill</div>
+
+        <section class="kind-block">
+          <span class="kind-badge k-add">新增</span>
+          <ul class="items">
+            <li><strong>内置 <code>skill/code-audit-and-fix/</code></strong>：12 个文件的方法论技能包，与引擎同源。引擎管「扫出什么」，技能管「怎么判级、怎么修、怎么验收」——37 条可执行规则之外，另有完整的分级判据、修复标签体系与审查流程。</li>
+            <li><strong>技能自带三段式验收脚本</strong>：<code>regression-check-v420.py</code>，42 项机检 + 6 项自检，退出码三态区分「全部通过 / 内容违约 / 工具故障」。可直接对技能本体做回归。</li>
+            <li><strong>页面新增技能说明段</strong>：说明引擎与技能的分工边界，避免把两者当成同一件事。</li>
+          </ul>
+        </section>
+
+        <section class="kind-block">
+          <span class="kind-badge k-sec">变更</span>
+          <ul class="items">
+            <li><strong>技能解除宿主绑定</strong>：原正文硬引 <code>~/.workbuddy/</code> 下三处本机路径（宿主规则、安全红线、内部设计文档），对外分发即死链。改为条件式表述——宿主有规则时归口引用，宿主没有时按技能自带口径独立运行，且报告须显式标注走的是哪套口径。</li>
+            <li><strong>修正技能文档计数漂移</strong>：<code>SKILL.md §C1</code> 声称机检 39 项，脚本实际 42 项。这类漂移会让验收时对不上数，已更正。</li>
+            <li><strong>版本断言去掉硬编码</strong>：原脚本把 <code>4.2.1</code> 写死在断言里，每次升版必然失败，等于逼人改断言而非改事实。改为断言「frontmatter 与正文版本一致」，实测注入不一致仍能报 FAIL。</li>
+          </ul>
+        </section>
+
+        <section class="kind-block">
+          <span class="kind-badge k-limit">已知限制</span>
+          <ul class="items">
+            <li>技能是方法论与判据，不是可执行扫描器——它不含引擎，规则执行仍由 <code>engine.js</code> 承担，两者规则号不一一对应。</li>
+            <li>两份判据原文（<code>rules/security.md</code>、<code>security-audit-workflow-design.md</code>）未随包提供，摘要已内联，完整论证需向发布者索取。</li>
+            <li>技能面向 agent 阅读，需配合支持 <code>SKILL.md</code> 约定的宿主才有加载语义；纯人工阅读亦可，但按档位加载的省成本设计就失效了。</li>
+          </ul>
+        </section>
+      </li>
+
+      <li class="entry older">
+        <span class="tl-ver">1.1.0</span>
+        <div class="tl-head"><span class="tl-date">2026-11-30</span></div>
+        <div class="tl-title">规则引擎缺陷修复 + 产品化发布</div>
+
+        <section class="kind-block">
+          <span class="kind-badge k-sec">修复</span>
+          <ul class="items">
+            <li><strong>6 条规则假阴性（安全影响）</strong>：<code>UNIV-07</code> / <code>JS-04</code> / <code>JS-05</code> / <code>JS-06</code> / <code>JS-07</code> / <code>JAV-01</code> 的判定依赖字符串字面量内容，却跑在被清空字符串的视图上，导致规则永久性漏报。已改为显式声明原始行视图并逐条回归。</li>
+            <li><strong>1 条规则假阳性</strong>：<code>UNIV-02</code> 对 <code>mysql://${USER}:${PASS}@host</code> 这类占位符连接串误报 P0。去伪逻辑改为单独提取密码段判定。</li>
+            <li><strong>敏感字段匹配加词边界</strong>：<code>JS-04</code> / <code>JS-05</code> 原先 <code>monkey</code> 会被 <code>key</code> 命中，现按完整词匹配。</li>
+          </ul>
+        </section>
+
+        <section class="kind-block">
+          <span class="kind-badge k-add">新增</span>
+          <ul class="items">
+            <li><strong>37 条规则正负样本回归矩阵</strong>：每条规则各配一组应命中、一组应豁免样本，<code>node rules-test.js</code> 一键跑完，当前 37/37 通过。</li>
+            <li><strong>产品化页面</strong>：重构为发布页形态，新增功能说明、规则库检索、版本日志、已知限制、使用注意事项与离线包下载区。</li>
+            <li><strong>离线发行包</strong>：含引擎、页面、README、CHANGELOG、LICENSE 与校验和，解压双击即用。</li>
+            <li><strong>引擎版本自描述</strong>：暴露 <code>CodeAudit.VERSION</code> 与 <code>RULE_COUNT</code>，便于嵌入方核对。</li>
+          </ul>
+        </section>
+
+        <section class="kind-block">
+          <span class="kind-badge k-limit">已知限制</span>
+          <ul class="items">
+            <li>正则为单行匹配，跨多行拼接的注入（如 SQL 语句分三行写）不命中。</li>
+            <li>不解析 AST，不做数据流追踪；变量中转入的污点无法识别。</li>
+            <li>编码仅按 UTF-8 解码非二进制文件，GBK / Big5 源文件可能出现乱码导致规则失配。</li>
+            <li>单文件上限 2MB、单次最多 300 文件，超出部分截断且不提示具体清单。</li>
+          </ul>
+        </section>
+      </li>
+
+      <li class="entry older">
+        <span class="tl-ver">1.0.1</span>
+        <div class="tl-head"><span class="tl-date">2026-11-06</span></div>
+        <div class="tl-title">占位符白名单收紧</div>
+        <section class="kind-block">
+          <span class="kind-badge k-sec">安全</span>
+          <ul class="items">
+            <li>避免占位符被当作可信内容插入审计结论。</li>
+          </ul>
+        </section>
+        <section class="kind-block">
+          <span class="kind-badge k-limit">已知限制</span>
+          <ul class="items">
+            <li>该版本的收紧动作引入 <code>UNIV-02</code> 连接串占位符误报，已在 1.1.0 修复。</li>
+          </ul>
+        </section>
+      </li>
+
+      <li class="entry older">
+        <span class="tl-ver">1.0.0</span>
+        <div class="tl-head"><span class="tl-date">2026-11-02</span></div>
+        <div class="tl-title">首发</div>
+        <section class="kind-block">
+          <span class="kind-badge k-add">新增</span>
+          <ul class="items">
+            <li>37 条静态规则 × P0-P3 四级分级，覆盖 JS/TS · Python · Go · Java · SQL · 通用文本。</li>
+            <li>凭据泄露检测（AK/SK · 连接串 · PAT · JWT · 私钥块）、注入类（SQL 拼接 / 命令拼接 / XSS / 动态执行）、反序列化（pickle / yaml.load）、并发与可靠性（无超时客户端 / 吞异常 / 长 sleep）。</li>
+            <li>健康评分：加权扣分（P0 −2.5 / P1 −1.5 / P2 −0.5 / P3 −0.1），2000 行基线归一化。</li>
+            <li>拖拽载入、分级过滤、关键词检索、Markdown 导出。</li>
+          </ul>
+        </section>
+      </li>
+    </ol>
+
+    <!-- 已知限制 + 注意事项 -->
+    <div class="caveats reveal">
+      <div class="caveat limit">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+          已知限制
+        </h3>
+        <ul>
+          <li><b>静态规则，非 SAST 全量替代</b>：只覆盖已知模式，不做污点追踪，不能替代人工审查与渗透测试。</li>
+          <li><b>单行正则</b>：跨行书写的问题（多行 SQL 拼接、长链式调用）不命中。</li>
+          <li><b>编码单一</b>：仅按 UTF-8 解码，GBK 等编码源码会乱码失配。</li>
+          <li><b>容量上限</b>：单文件 2MB、单次 300 文件，超出静默截断。</li>
+          <li><b>占位符去伪有误判空间</b>：规则偏保守（宁可报也不放过真凭据），因此偶有示例值被报出。</li>
+        </ul>
+      </div>
+      <div class="caveat note">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+          使用注意事项
+        </h3>
+        <ul>
+          <li><b>P0 命中先轮换再修代码</b>：凭据一旦落盘即视为已泄露，仅删除无法挽回历史。</li>
+          <li><b>P0 清零是合入底线，不是安全承诺</b>：通过不等于安全，只代表未命中本规则库。</li>
+          <li><b>勿用它审计涉密代码</b>：本地分析不改变合规红线，审计范围应遵守所在组织的密级规定。</li>
+          <li><b>建议纳入提交前自检</b>：在 PR 前跑一遍，凭据误提交在源头拦截成本最低。</li>
+          <li><b>规则可按团队规范增删</b>：<code>RULES</code> 是纯数据结构，改动后请重跑回归矩阵。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 下载 ============ -->
+<section class="section" id="download">
+  <div class="container">
+    <div class="dl-panel reveal">
+      <div class="dl-inner">
+        <div>
+          <h2>取走离线包，放进内网直接用</h2>
+          <p>整包解压后双击 <code style="background:rgba(255,255,255,.12);color:#d7f0e8">index.html</code> 即可运行，不需要任何服务器、构建步骤或网络。适合隔离区、无外网办公机与需要留档的场景。</p>
+          <div class="dl-btns">
+            <a class="btn btn-white" href="assets/CodeAudit-Lite-1.3.0.zip" download id="dlPkg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 20h16"/></svg>
+              下载离线包 · v1.3.0
+            </a>
+            <a class="btn btn-line" href="#scan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
+              直接在线使用
+            </a>
+          </div>
+          <div class="dl-meta">
+            <span>MIT License</span>
+            <span>零依赖</span>
+            <span>含方法论技能包</span>
+            <span>解压即用</span>
+          </div>
+        </div>
+
+        <div class="dl-card">
+          <h4>发行物信息</h4>
+          <div class="file">CodeAudit-Lite-1.3.0.zip</div>
+          <dl>
+            <dt>版本</dt><dd>1.3.0</dd>
+            <dt>发布日期</dt><dd>2026-11-30</dd>
+            <dt>规则数</dt><dd>37</dd>
+            <dt>技能文件</dt><dd>12</dd>
+            <dt>许可</dt><dd>MIT</dd>
+            <dt>校验</dt><dd>见包内 SHA256SUMS.txt</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="section" id="faq">
+  <div class="container">
+    <div class="section-head center reveal">
+      <span class="eyebrow"><span class="dot"></span>05 FAQ</span>
+      <h2>常见问题</h2>
+    </div>
+
+    <div class="faq">
+      <details class="faq-item reveal">
+        <summary>我的代码会被上传吗？<span class="faq-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <div class="faq-a">不会。全部逻辑跑在浏览器内存里，<b>没有后端、没有网络请求、没有遥测</b>。页面加载完成后可以断网使用，关闭标签页即销毁数据。离线包同理，断网双击即可运行。</div>
+      </details>
+
+      <details class="faq-item reveal" style="--i:1">
+        <summary>和商业 SAST 工具有什么区别？<span class="faq-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <div class="faq-a">定位完全不同。CodeAudit Lite 是<b>轻量自查工具</b>：37 条高价值规则、毫秒级反馈、零部署成本，用于提交前拦截明显问题。它不做 AST 分析、数据流追踪与跨文件调用图，不能替代完整 SAST 流水线。把 P0 清零当作合入底线，而不是安全验收。</div>
+      </details>
+
+      <details class="faq-item reveal" style="--i:2">
+        <summary>为什么示例配置里的 <code>&lt;TOKEN&gt;</code> 不报，而真实 key 一定报？<span class="faq-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <div class="faq-a">去伪只对<b>明确形态</b>的占位符生效：尖括号包裹、<code>${ENV_VAR}</code>、全大写蛇形常量、<code>your_</code> / <code>xxx_</code> 前缀、省略号。同时内置反向例外：真实云厂商 Access Key 前缀（如 AWS <code>AKIA</code> 系列）与全大写常量形态重合，但在去伪前被显式排除，因此真实凭据不会被误当成占位符放过。</div>
+      </details>
+
+      <details class="faq-item reveal" style="--i:3">
+        <summary>能把引擎嵌到我自己的工程里吗？<span class="faq-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <div class="faq-a">可以。<code>engine.js</code> 与 UI 完全解耦，同时导出浏览器全局 <code>CodeAudit</code> 与 CommonJS 模块，暴露 <code>scanFile(name, text)</code>、<code>healthScore(findings, loc)</code>、<code>RULES</code>、<code>VERSION</code>、<code>RULE_COUNT</code>。规则是纯数据结构，可按团队规范增删。</div>
+      </details>
+
+      <details class="faq-item reveal" style="--i:4">
+        <summary>改了规则怎么验证没改坏？<span class="faq-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <div class="faq-a">包内附 <code>rules-test.js</code>，为每条规则各配一组「应命中」与「应豁免」样本。执行 <code>node rules-test.js</code>，输出 <code>37/37 通过</code> 才算合格。新增规则时请同步补两条样本，否则回归矩阵会报缺例。</div>
+      </details>
+
+      <details class="faq-item reveal" style="--i:5">
+        <summary>能离线用于隔离环境吗？<span class="faq-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <div class="faq-a">可以。这是它最主要的使用场景之一：纯静态文件，无 CDN、无字体外链、无第三方库，拷进隔离区解压双击就能用。整个包不含任何外部域名引用。</div>
+      </details>
+
+      <details class="faq-item reveal" style="--i:6">
+        <summary>包里的 skill 和引擎是同一套东西吗？<span class="faq-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+        <div class="faq-a">不是，两者职责不同且不互相替代。<b>引擎</b>是确定性扫描器，给什么代码出什么结果，负责「扫出什么」；<b>技能</b>是方法论与判据，管「级别怎么定、修复能否自动执行、审到什么程度算够」，这部分需要判断力，写不成正则。直接用工具可以完全不管 skill；相反，要让 agent 按统一标准做深度审查和分级修复，才需要它。两者规则号也不一一对应——引擎 37 条可执行规则，技能规则库 40 条含不可自动化的判据。</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 页脚 ============ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand">
+          <span class="mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>
+          </span>
+          CodeAudit Lite
+        </div>
+        <p class="footer-note">纯前端代码审计组件：37 条规则 × P0-P3 分级 × 占位符去伪 × 健康评分。零依赖、零后端、零上传，适合隔离区与合规敏感场景的快速自查。</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>工具</h4>
+          <a href="#scan">开始审计</a>
+          <a href="#rules">规则库</a>
+          <a href="#download">下载离线包</a>
+        </div>
+        <div class="footer-col">
+          <h4>文档</h4>
+          <a href="#changelog">版本日志</a>
+          <a href="#how">快速上手</a>
+          <a href="#faq">常见问题</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <a href="#changelog" class="verlink">v1.3.0 · 版本日志</a>
+      <span>CodeAudit Lite v1.3.0 · 纯静态组件 · MIT License · 更新于 2026-12-08</span>
+    </div>
   </div>
 </footer>
+
+</div><!-- /.page -->
 
 <script src="engine.js"></script>
 <script>
@@ -395,51 +1161,72 @@ footer .to-top:hover{color:#E2E8F0}
 var ca = window.CodeAudit;
 var $ = function(s,c){ return (c||document).querySelector(s); };
 var $$ = function(s,c){ return Array.prototype.slice.call((c||document).querySelectorAll(s)); };
+var fmt = function(n){ return n.toLocaleString('zh-CN'); };
+var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* ---------- 数字滚动 ---------- */
-function fmt(n){ return n.toLocaleString('zh-CN'); }
-var cio = new IntersectionObserver(function(es){
-  es.forEach(function(e){
-    if(!e.isIntersecting) return;
-    var el = e.target, target = +el.dataset.count;
-    cio.unobserve(el);
-    var t0 = performance.now(), dur = 1200;
-    (function tick(now){
-      var p = Math.min(1,(now-t0)/dur), ease = 1-Math.pow(1-p,3);
-      el.firstChild ? null : 0;
-      el.innerHTML = fmt(Math.round(target*ease)) + '<em>' + (el.dataset.suffix||'') + '</em>';
-      if(p < 1) requestAnimationFrame(tick);
-    })(t0);
-  });
-},{threshold:.6});
-$$('[data-count]').forEach(function(el){
-  el.dataset.suffix = (el.querySelector('em')||{}).textContent || '';
-  el.textContent = '0';
-  cio.observe(el);
-});
+/* ---------- 滚动进度与导航态 ---------- */
+var nav = $('#nav'), prog = $('#progress');
+function onScroll(){
+  var h = document.documentElement.scrollHeight - window.innerHeight;
+  if(prog) prog.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, window.scrollY/h) : 0) + ')';
+  if(nav) nav.classList.toggle('scrolled', window.scrollY > 20);
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
 
-/* ---------- 滚动揭示 ---------- */
-var rio = new IntersectionObserver(function(es){
-  es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); rio.unobserve(e.target); } });
-},{threshold:.12});
-$$('.reveal').forEach(function(el){ rio.observe(el); });
+/* ---------- 滚动显现（fail-open） ---------- */
+var revealEls = $$('.reveal');
+if('IntersectionObserver' in window && !reduceMotion){
+  var rio = new IntersectionObserver(function(es){
+    es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('shown'); rio.unobserve(e.target); } });
+  },{threshold:.08, rootMargin:'0px 0px -40px 0px'});
+  revealEls.forEach(function(el){ rio.observe(el); });
+  setTimeout(function(){ revealEls.forEach(function(el){ el.classList.add('shown'); }); }, 2600);
+} else {
+  revealEls.forEach(function(el){ el.classList.add('shown'); });
+}
 
-/* ---------- 规则表渲染 ---------- */
+/* ---------- 规则表渲染 + 检索 ---------- */
 var SEV_LABEL = {P0:'P0 阻断',P1:'P1 严重',P2:'P2 建议',P3:'P3 风格'};
 var SEV_TAGCLS = {P0:'tag-p0',P1:'tag-p1',P2:'tag-p2',P3:'tag-p3'};
-$('#ruleBody').innerHTML = ca.RULES.map(function(r){
-  return '<tr><td class="rid">'+ca.esc(r.id)+'</td>'
-    +'<td class="rsev"><span class="mini-tag '+SEV_TAGCLS[r.severity]+'">'+r.severity+'</span></td>'
-    +'<td>'+ca.esc(r.title)+'</td>'
-    +'<td class="rfix">'+ca.esc(r.fix)+'</td></tr>';
-}).join('');
+var ruleSev = 'ALL';
 
-/* ---------- 状态 ---------- */
+function esc(s){ return ca.esc(s); }
+
+function renderRules(){
+  var q = ($('#ruleSearch').value || '').trim().toLowerCase();
+  var list = ca.RULES.filter(function(r){
+    if(ruleSev !== 'ALL' && r.severity !== ruleSev) return false;
+    if(q){
+      var hay = (r.id + ' ' + r.title + ' ' + r.fix).toLowerCase();
+      if(hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  $('#ruleBody').innerHTML = list.map(function(r){
+    return '<tr><td class="rid">' + esc(r.id) + '</td>'
+      + '<td><span class="mini-tag ' + SEV_TAGCLS[r.severity] + '">' + r.severity + '</span></td>'
+      + '<td>' + esc(r.title) + '</td>'
+      + '<td class="rfix">' + esc(r.fix) + '</td></tr>';
+  }).join('');
+  $('#ruleEmpty').style.display = list.length ? 'none' : 'block';
+  $('#cntAll').textContent = ca.RULES.length;
+}
+$('#ruleSearch').addEventListener('input', renderRules);
+$$('#ruleChips .chip').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    ruleSev = btn.dataset.sev;
+    $$('#ruleChips .chip').forEach(function(b){ b.classList.toggle('on', b === btn); });
+    renderRules();
+  });
+});
+renderRules();
+
+/* ---------- 审计状态 ---------- */
 var allFindings = [];
 var fileStats = {files:0, loc:0, scanned:0, skipped:0};
 var sevFilter = null;
 
-/* ---------- 文件载入 ---------- */
 var MAX_FILES = 300, MAX_SIZE = 2*1024*1024;
 var SKIP_DIR = /(^|\/|\\)(node_modules|\.git|\.svn|dist|build|vendor|__pycache__|\.venv|venv|\.idea|\.vscode)(\/|\\|$)/i;
 var BIN_EXT = /\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|tar|7z|rar|exe|dll|so|dylib|woff2?|ttf|eot|mp[34]|avi|mov|sqlite|db|class|jar|pyc|o|a|lib|wasm)$/i;
@@ -478,14 +1265,18 @@ function collect(fileList){
     }
     var fr = new FileReader();
     fr.onload = function(){
-      var buf = new Uint8Array(fr.result);
-      if(isBinary(buf)){ fileStats.skipped++; }
-      else{
-        var text = new TextDecoder('utf-8', {fatal:false}).decode(buf);
-        var fs = ca.scanFile(f.webkitRelativePath || f.name, text);
-        allFindings = allFindings.concat(fs);
-        fileStats.loc += text.split('\n').length;
-        fileStats.scanned++;
+      try {
+        var buf = new Uint8Array(fr.result);
+        if(isBinary(buf)){ fileStats.skipped++; }
+        else{
+          var text = new TextDecoder('utf-8', {fatal:false}).decode(buf);
+          allFindings = allFindings.concat(ca.scanFile(f.webkitRelativePath || f.name, text));
+          fileStats.loc += text.split('\n').length;
+          fileStats.scanned++;
+        }
+      } catch(err){
+        fileStats.skipped++;
+        toast('读取失败：' + f.name);
       }
       done++; next();
     };
@@ -500,63 +1291,58 @@ function finish(){
   $('#progBar').style.width = '0';
   renderReport();
   $('#report').classList.add('show');
-  $('#report').scrollIntoView({behavior:'smooth', block:'start'});
+  $('#report').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'});
 }
 
 /* ---------- 报告渲染 ---------- */
 function renderReport(){
-  // 评分
   var score = ca.healthScore(allFindings, fileStats.loc);
   $('#scoreVal').textContent = score.toFixed(1);
-  var color = score >= 8 ? '#10B981' : score >= 6 ? '#D97706' : '#DC2626';
+  var color = score >= 8 ? '#047857' : score >= 6 ? '#d97706' : '#dc2626';
   var arc = $('#ringArc');
   arc.style.stroke = color;
-  arc.style.strokeDashoffset = String(351.86 * (1 - score/10));
+  arc.style.strokeDashoffset = String(339.29 * (1 - score/10));
 
-  // 结论
   var p0 = allFindings.filter(function(f){return f.severity==='P0';});
   var p1 = allFindings.filter(function(f){return f.severity==='P1';});
-  var verdictTitle = $('#verdictTitle'), verdictText = $('#verdictText');
+  var vt = $('#verdictTitle'), vx = $('#verdictText');
   if(p0.length){
-    verdictTitle.textContent = '🔴 存在 ' + p0.length + ' 个阻断项（P0），修复前禁止合入';
-    verdictText.textContent = 'P0 项涉及凭据泄露 / 注入 / 反序列化等可利用缺陷，视为已泄露处置：先轮换凭据，再走修复 + 验证闭环。';
+    vt.textContent = '🔴 存在 ' + p0.length + ' 个阻断项（P0），修复前禁止合入';
+    vx.textContent = 'P0 涉及凭据泄露 / 注入 / 反序列化等可利用缺陷。按已泄露处置：先轮换凭据，再走修复 + 验证闭环。';
   } else if(p1.length){
-    verdictTitle.textContent = '🟡 无阻断项，但有 ' + p1.length + ' 个严重项（P1）待处置';
-    verdictText.textContent = 'P1 项不直接构成漏洞但显著劣化安全边界，建议本迭代内修复；P2/P3 可排期。';
+    vt.textContent = '🟡 无阻断项，但有 ' + p1.length + ' 个严重项（P1）待处置';
+    vx.textContent = 'P1 不直接构成漏洞，但显著劣化安全边界，建议本迭代内修复；P2/P3 可排期。';
   } else if(allFindings.length){
-    verdictTitle.textContent = '🟢 无阻断/严重项，' + allFindings.length + ' 条建议级发现';
-    verdictText.textContent = '仅 P2/P3 级别，按计划排期优化即可，不阻塞交付。';
+    vt.textContent = '🟢 无阻断/严重项，' + allFindings.length + ' 条建议级发现';
+    vx.textContent = '仅 P2/P3 级别，按计划排期优化即可，不阻塞交付。';
   } else {
-    verdictTitle.textContent = '🟢 全部通过，未发现命中项';
-    verdictText.textContent = '当前规则库（37 条）下无命中。注意：静态规则覆盖有限，不能替代人工深度审查与渗透测试。';
+    vt.textContent = '🟢 全部通过，未发现命中项';
+    vx.textContent = '当前规则库（37 条）下无命中。注意：静态规则覆盖有限，不能替代人工深度审查与渗透测试。';
   }
   $('#mFiles').textContent = fmt(fileStats.files);
   $('#mLoc').textContent = fmt(fileStats.loc);
   $('#mScanned').textContent = fmt(fileStats.scanned);
   $('#mSkipped').textContent = fmt(fileStats.skipped);
 
-  // 统计卡
   var cnt = {P0:0,P1:0,P2:0,P3:0};
-  allFindings.forEach(function(f){ cnt[f.severity]++; });
+  allFindings.forEach(function(f){ if(cnt[f.severity]!==undefined) cnt[f.severity]++; });
   var cards = [
     {k:'P0', cls:'sev-p0', name:'阻断项'},
     {k:'P1', cls:'sev-p1', name:'严重项'},
     {k:'P2', cls:'sev-p2', name:'建议项'},
     {k:'P3', cls:'sev-p3', name:'风格项'}
   ];
-  if(!allFindings.length){
-    cards.push({k:'OK', cls:'sev-ok', name:'全部通过'});
-  }
+  if(!allFindings.length) cards.push({k:'OK', cls:'sev-ok', name:'全部通过'});
   $('#sevgrid').innerHTML = cards.map(function(c){
     var n = c.k==='OK' ? '✓' : fmt(cnt[c.k]);
-    return '<div class="sevcard '+c.cls+(sevFilter===c.k?' on':'')+'" data-sev="'+c.k+'" role="button" tabindex="0">'
-      +'<div class="n">'+n+'</div><div class="t">'+c.name+' · '+c.k+'</div></div>';
+    return '<div class="sevcard ' + c.cls + (sevFilter===c.k?' on':'') + '" data-sev="' + c.k + '" role="button" tabindex="0">'
+      + '<div class="n">' + n + '</div><div class="t">' + c.name + ' · ' + c.k + '</div></div>';
   }).join('');
   $$('#sevgrid .sevcard').forEach(function(el){
     el.addEventListener('click', function(){
       var k = el.dataset.sev;
       sevFilter = (sevFilter === k || k==='OK') ? null : k;
-      renderReport(); renderFindings();
+      renderReport();
     });
   });
 
@@ -580,25 +1366,24 @@ function renderFindings(){
     return;
   }
   $('#noFindings').classList.remove('show');
-  var order = ['P0','P1','P2','P3'];
   var desc = {P0:'可利用缺陷 / 凭据泄露 · 修复前禁止合入',P1:'安全边界劣化 · 本迭代内修复',
               P2:'质量隐患 · 排期优化',P3:'风格与卫生 · 顺手清理'};
-  host.innerHTML = order.map(function(sev){
+  host.innerHTML = ['P0','P1','P2','P3'].map(function(sev){
     var items = list.filter(function(f){return f.severity===sev;});
     if(!items.length) return '';
     return '<div class="sev-block"><div class="sb-head">'
-      +'<span class="sb-tag '+SEV_TAGCLS[sev]+'">'+sev+'</span>'
-      +'<h3>'+SEV_LABEL[sev]+'</h3>'
-      +'<span class="sb-cnt">'+fmt(items.length)+' 项</span></div>'
-      +'<p style="font-size:12.5px;color:var(--ink-muted);margin:0 0 var(--s3)">'+desc[sev]+'</p>'
+      + '<span class="sb-tag ' + SEV_TAGCLS[sev] + '">' + sev + '</span>'
+      + '<h3>' + SEV_LABEL[sev] + '</h3>'
+      + '<span class="sb-cnt">' + fmt(items.length) + ' 项</span></div>'
+      + '<p class="sb-desc">' + desc[sev] + '</p>'
       + items.map(function(f){
         return '<div class="finding"><div class="f-body">'
-          +'<div class="f-top"><span class="f-rule">'+ca.esc(f.ruleId)+'</span>'
-          +'<span class="f-title">'+ca.esc(f.title)+'</span></div>'
-          +'<div class="f-loc">'+ca.esc(f.file)+':'+f.line+'</div>'
-          +'<div class="f-excerpt">'+ca.esc(f.excerpt)+'</div>'
-          +'<div class="f-fix"><b>修复</b> '+ca.esc(f.fix)+'</div>'
-          +'</div></div>';
+          + '<div class="f-top"><span class="f-rule">' + esc(f.ruleId) + '</span>'
+          + '<span class="f-title">' + esc(f.title) + '</span></div>'
+          + '<div class="f-loc">' + esc(f.file) + ':' + f.line + '</div>'
+          + '<div class="f-excerpt">' + esc(f.excerpt) + '</div>'
+          + '<div class="f-fix"><b>修复</b> ' + esc(f.fix) + '</div>'
+          + '</div></div>';
       }).join('') + '</div>';
   }).join('');
 }
@@ -607,7 +1392,7 @@ function renderFindings(){
 $('#btnExport').addEventListener('click', function(){
   var score = ca.healthScore(allFindings, fileStats.loc);
   var cnt = {P0:0,P1:0,P2:0,P3:0};
-  allFindings.forEach(function(f){ cnt[f.severity]++; });
+  allFindings.forEach(function(f){ if(cnt[f.severity]!==undefined) cnt[f.severity]++; });
   var L = [];
   L.push('# CodeAudit Lite 审计报告');
   L.push('');
@@ -631,12 +1416,12 @@ $('#btnExport').addEventListener('click', function(){
     L.push('');
     items.forEach(function(f){
       L.push('- **['+f.ruleId+'] '+f.title+'** — `'+f.file+':'+f.line+'`');
-      L.push('  - 代码：`'+f.excerpt.replace(/`/g,'\u2019')+'`');
+      L.push('  - 代码：`'+String(f.excerpt).replace(/`/g,'\u2019')+'`');
       L.push('  - 修复：'+f.fix);
     });
     L.push('');
   });
-  L.push('> 由 CodeAudit Lite v1.0.0 生成 · 静态规则扫描，不能替代人工深度审查');
+  L.push('> 由 CodeAudit Lite v' + ca.VERSION + ' 生成 · 静态规则扫描，不能替代人工深度审查');
   var blob = new Blob([L.join('\n')], {type:'text/markdown;charset=utf-8'});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -645,14 +1430,13 @@ $('#btnExport').addEventListener('click', function(){
   URL.revokeObjectURL(a.href);
 });
 
-/* ---------- 重置 ---------- */
+/* ---------- 重置与过滤 ---------- */
 $('#btnReset').addEventListener('click', function(){
   allFindings = []; sevFilter = null; $('#fText').value = '';
+  fileStats = {files:0, loc:0, scanned:0, skipped:0};
   $('#report').classList.remove('show');
-  $('#scan').scrollIntoView({behavior:'smooth'});
+  $('#scan').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth'});
 });
-
-/* ---------- 过滤交互 ---------- */
 $('#fText').addEventListener('input', renderFindings);
 $('#fClear').addEventListener('click', function(){
   $('#fText').value = ''; sevFilter = null; renderReport();
@@ -669,7 +1453,6 @@ var drop = $('#drop');
 drop.addEventListener('drop', function(e){
   var dt = e.dataTransfer;
   if(dt.items && dt.items.length && dt.items[0].webkitGetAsEntry){
-    // 目录拖拽：递归遍历
     var entries = [];
     for(var i=0;i<dt.items.length;i++){
       var en = dt.items[i].webkitGetAsEntry();
@@ -679,6 +1462,7 @@ drop.addEventListener('drop', function(e){
   }
   collect(dt.files);
 });
+
 function walkEntries(entries){
   var out = [];
   var pending = entries.length;
@@ -706,29 +1490,52 @@ function walkEntries(entries){
     } else cb();
   }
 }
+
 $('#pickFiles').addEventListener('click', function(e){ e.stopPropagation(); $('#fileInput').click(); });
 $('#pickDir').addEventListener('click', function(e){ e.stopPropagation(); $('#dirInput').click(); });
 $('#fileInput').addEventListener('change', function(e){ collect(e.target.files); e.target.value=''; });
 $('#dirInput').addEventListener('change', function(e){ collect(e.target.files); e.target.value=''; });
-drop.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ $('#fileInput').click(); } });
+drop.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('#fileInput').click(); } });
 
 /* ---------- toast ---------- */
 var toastTimer = null;
 function toast(msg){
   var t = $('#toast');
-  if(!t){
-    t = document.createElement('div');
-    t.id = 'toast';
-    t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:999;'
-      + 'background:#1E293B;color:#fff;padding:10px 20px;border-radius:9999px;font-size:13.5px;'
-      + 'box-shadow:0 12px 32px rgba(15,23,42,.25);transition:opacity .3s;opacity:0;pointer-events:none';
-    document.body.appendChild(t);
-  }
+  if(!t){ t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
   t.textContent = msg;
   t.style.opacity = '1';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ t.style.opacity = '0'; }, 2600);
 }
+
+/* ---------- 下载链接自检 ----------
+ * 离线包内部不含自身（否则递归嵌套），因此包内打开本页时下载按钮必须给出说明，
+ * 而不是抛一个 404。用 HEAD 探测同源资源是否存在；file:// 下探测必然失败，
+ * 此时直接按「离线包内」处理。
+ */
+(function(){
+  var a = $('#dlPkg');
+  if(!a) return;
+  var href = a.getAttribute('href');
+  if(location.protocol === 'file:'){
+    markLocal();
+    return;
+  }
+  fetch(href, {method:'HEAD'}).then(function(r){
+    if(!r.ok) markLocal();
+  }).catch(function(){ /* 探测失败不改动，按存在处理 */ });
+  function markLocal(){
+    a.removeAttribute('href');
+    a.removeAttribute('download');
+    a.style.opacity = '.55';
+    a.style.cursor = 'default';
+    a.setAttribute('aria-disabled', 'true');
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      toast('你使用的是离线包，本身就是发行版，无需重复下载');
+    });
+  }
+})();
 })();
 </script>
 </body>
