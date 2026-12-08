@@ -4,9 +4,19 @@
  * 零依赖纯前端，浏览器 File API 本地分析，代码不上传。
  * 流程：读文件 → 按扩展名规则扫描 → 占位符去伪 → P0-P3 分级 → 健康评分。
  * 规则覆盖 JS/TS / Python / Go / Java / SQL / 通用文本。
+ *
+ * 双视图机制（v1.1.0 修正后的语义，改动前务必读完）：
+ *   - cleaned 视图：字符串内容被替换为等长空格，用于**结构性**规则
+ *     （如 eval( 、shell=True），避免把文档里的示例文字当代码。
+ *   - raw 视图：原始行，用于**依赖字面量内容**的规则（如 getInstance("MD5")、
+ *     localStorage.setItem("token",…)、postMessage(x,"*")）。这类规则若跑 cleaned
+ *     视图，字面量已被清空 → 规则永久性漏报。故必须显式标 rawView:true。
+ *   历史缺陷：v1.0.x 有 6 条依赖字面量的规则漏标 rawView，导致系统性假阴性。
  * ================================================================ */
 (function (global) {
   'use strict';
+
+  var VERSION = '1.1.0';
 
   /* ---------- 工具函数 ---------- */
 
@@ -36,8 +46,10 @@
   }
 
   /* ---------- 规则库（P0-P3） ---------- */
-  // secret: true → 必须在原始行匹配（凭据就在字符串里）
+  // secret: true      → 必须在原始行匹配（凭据就在字符串里）
+  // rawView: true     → 用原始行匹配（规则依赖字面量内容，见文件头注释）
   // inCommentOk: true → 注释行也允许命中（如私钥头标记）
+  // commentOnly: true → 只在注释行生效
   var RULES = [
     /* ===== P0 · 阻断级 ===== */
     {
@@ -77,7 +89,8 @@
       fix: 'JWT 是短期凭据，明文入库即泄露；改由登录流程动态获取'
     },
     {
-      id: 'UNIV-07', lang: 'generic', severity: 'P0',
+      // rawView：SQL 文本本身就在字符串字面量里，cleaned 视图会把整条语句清空
+      id: 'UNIV-07', lang: 'generic', severity: 'P0', rawView: true,
       title: 'SQL 注入（字符串拼接 SQL）',
       pattern: /(?:SELECT|INSERT|UPDATE|DELETE)\s[^;\n]{0,80}?(?:\+\s*\w|\$\{|%\s*\w|%s\s*['"]|\+\s*['"])/i,
       fix: '参数化查询或 ORM；字符串拼 SQL 是注入主因'
@@ -126,7 +139,7 @@
     },
     {
       id: 'JS-01', lang: 'js', severity: 'P0',
-      rawView: true, // 在原始行匹配（需检查右值是否字面量）
+      rawView: true, // 需检查右值是否为纯字面量
       title: 'innerHTML 插入动态内容（XSS）',
       pattern: /\.innerHTML\s*=\s*([^;\n]+)/,
       // 豁免：等号右侧是纯字符串字面量（可含 + 拼接的多个字面量）
@@ -149,7 +162,8 @@
       fix: 'JSON.parse / 显式解析替代'
     },
     {
-      id: 'JS-07', lang: 'js', severity: 'P0',
+      // rawView：通配目标 "*" 是字符串字面量
+      id: 'JS-07', lang: 'js', severity: 'P0', rawView: true,
       title: 'postMessage 通配目标（*）',
       pattern: /postMessage\([^)]*,\s*['"]\*['"]\)/,
       fix: '指定 targetOrigin；通配可被恶意 iframe 接收'
@@ -169,7 +183,8 @@
       fix: '至少 log；忽略 I/O 错误导致静默数据丢失'
     },
     {
-      id: 'JAV-01', lang: 'java', severity: 'P1',
+      // rawView：算法名以字符串字面量出现
+      id: 'JAV-01', lang: 'java', severity: 'P1', rawView: true,
       title: 'MD5 / SHA-1 摘要',
       pattern: /MessageDigest\.getInstance\(\s*["'](MD5|SHA-?1)["']\s*\)/i,
       fix: 'SHA-256 起步；MD5/SHA-1 已不满足安全强度'
@@ -225,19 +240,22 @@
       fix: '事件驱动/指数退避替代长 sleep；阻塞整个线程'
     },
     {
-      id: 'JS-04', lang: 'js', severity: 'P2',
+      // rawView：key 名以字符串字面量出现；加词边界避免 "monkey" 误报
+      id: 'JS-04', lang: 'js', severity: 'P2', rawView: true,
       title: 'localStorage 存敏感数据',
-      pattern: /localStorage\.setItem\([^)]*(?:token|secret|password|key)/i,
+      pattern: /localStorage\.setItem\([^)]*(?:^|[^A-Za-z])(?:token|secret|password|passwd|api[_-]?key|access[_-]?key|auth[_-]?token)\b/i,
       fix: '敏感数据走 HttpOnly Cookie；localStorage 可被 XSS 读取'
     },
     {
-      id: 'JS-05', lang: 'js', severity: 'P2',
+      // rawView：字段名以字符串字面量出现
+      id: 'JS-05', lang: 'js', severity: 'P2', rawView: true,
       title: 'console 输出敏感数据',
-      pattern: /console\.(?:log|info|debug)\([^)]*(?:password|token|secret|apikey)/i,
+      pattern: /console\.(?:log|info|debug)\([^)]*(?:password|passwd|token|secret|api[_-]?key)\b/i,
       fix: '删调试残留；前端日志会进用户控制台'
     },
     {
-      id: 'JS-06', lang: 'js', severity: 'P2',
+      // rawView：首参是否为字符串字面量是判定依据
+      id: 'JS-06', lang: 'js', severity: 'P2', rawView: true,
       title: 'setTimeout 字符串参数',
       pattern: /setTimeout\s*\(\s*['"]/,
       fix: '传函数引用；字符串参数走隐式 eval'
@@ -279,15 +297,23 @@
   ];
 
   /* ---------- 占位符去伪（secret 类规则专用） ---------- */
-  var SECRET_IDS = {
-    'UNIV-01': 1, 'UNIV-02': 1, 'UNIV-03': 1, 'UNIV-04': 1, 'UNIV-06': 1
-  };
-
+  // 目的：让 <TOKEN> / ${ENV_VAR} / 全大写蛇形 这类示例值不产生 P0 噪声，
+  //      同时绝不放走真实凭据（见下方 AWS 前缀例外）。
   function isPlaceholderValue(excerpt) {
-    // 取 : = 后的值部分
-    var m = excerpt.match(/[:=]\s*['"]?([^'"]*)['"]?\s*$/);
-    var v = (excerpt.match(/Bearer\s+(\S+)/i) || [])[1] || (m ? m[1] : '');
+    var v = '';
+
+    // 连接串：取出 userinfo 中的密码段单独判定
+    //   mysql://${USER}:${PASS}@host  →  取 ${PASS}
+    //   若整串比对，v 会带上 //user: 前缀而导致占位符识别失败（v1.0.x 假阳性根因）
+    var cs = String(excerpt).match(/^[a-z][a-z0-9+.\-]*:\/\/([^\s'"@\/]*):([^@\/\s]*)@/i);
+    if (cs) {
+      v = cs[2];
+    } else {
+      var m = String(excerpt).match(/[:=]\s*['"]?([^'"]*)['"]?\s*$/);
+      v = (String(excerpt).match(/Bearer\s+(\S+)/i) || [])[1] || (m ? m[1] : '');
+    }
     if (!v) return false;
+
     // 真实云厂商 Access Key 前缀：绝不能当占位符跳过。
     // AWS AKIA/ASIA/ABIA/ACCA + 16 位大写字母数字，与「全大写蛇形常量」形态完全重合，
     // 若靠通用蛇形规则去伪，UNIV-01 对所有真实 AWS 凭据系统性漏报。
@@ -298,7 +324,7 @@
     // 原实现 `^[A-Z][A-Z0-9_]{5,}$` 把纯大写字母数字串也吃进来 → 真实云凭据被跳过。
     if (/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(v)) return true;
     if (/^(?:your|xxx|dummy|sample|example)[-_]/i.test(v)) return true;
-    if (/^(\.\.\.|…)/.test(v)) return true;
+    if (/^(?:\.\.\.|…)/.test(v)) return true;
     return false;
   }
 
@@ -327,23 +353,22 @@
     });
 
     var findings = [];
-    var lines = src.split('\n');
+    var lines = String(src).split('\n');
 
     lines.forEach(function (line, i) {
       if (!line) return;
       var inComment = isCommentLine(line, langKey);
-      var rawLine = line;
       var cleaned = stripStrings(line);
 
       for (var k = 0; k < rules.length; k++) {
         var r = rules[k];
         if (inComment && !r.inCommentOk) continue;
         if (r.commentOnly && !inComment) continue;
-        var m = r.pattern.exec((r.secret || r.rawView) ? rawLine : cleaned);
-        if (!m && r.secret) m = r.pattern.exec(cleaned); // 双视图兜底
+        // secret / rawView 走原始行，其余走结构视图
+        var m = r.pattern.exec((r.secret || r.rawView) ? line : cleaned);
         if (!m) continue;
-        if (r.exempt && r.exempt(m)) continue;           // 规则级豁免
-        if (r.secret && isPlaceholderValue(m[0])) continue; // 占位符去伪
+        if (r.exempt && r.exempt(m)) continue;              // 规则级豁免
+        if (r.secret && isPlaceholderValue(m[0])) continue;  // 占位符去伪
         findings.push({
           ruleId: r.id, severity: r.severity, title: r.title, fix: r.fix,
           file: name, line: i + 1,
@@ -361,7 +386,7 @@
 
   function healthScore(findings, loc) {
     var w = { P0: 0, P1: 0, P2: 0, P3: 0 };
-    findings.forEach(function (f) { w[f.severity]++; });
+    findings.forEach(function (f) { if (w[f.severity] !== undefined) w[f.severity]++; });
     var penalty = w.P0 * 2.5 + w.P1 * 1.5 + w.P2 * 0.5 + w.P3 * 0.1;
     var norm = Math.max(1, (loc || 0) / 2000);
     var score = 10 - penalty / norm;
@@ -370,6 +395,8 @@
 
   /* ---------- 导出 ---------- */
   var api = {
+    VERSION: VERSION,
+    RULE_COUNT: RULES.length,
     scanFile: scanFile,
     healthScore: healthScore,
     RULES: RULES,
